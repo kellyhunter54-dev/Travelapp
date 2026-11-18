@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202611091138"></script>
+<script src="config.js?v=202611180907"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -100,6 +100,18 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .side-share svg{width:18px;height:18px}
 .side-head .tsw{margin-right:92px;max-width:calc(100% - 92px)}
 .share-opt{margin:6px 0}
+.pin-saved{position:relative;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--c);opacity:.78;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
+.pin-saved:hover,.pin-saved.sel{opacity:1}
+.icons-line .pin-saved .pin-ico{color:var(--c)}.icons-line .pin-saved .pin-ico:not(.has-line) i{filter:grayscale(1) brightness(0);opacity:.8}
+#savedtog{flex:none;margin-right:8px}
+.srch-tabs{display:flex;gap:4px;padding:3px;background:var(--surface-2);border-radius:12px;margin:0 0 10px}
+.srch-tabs button{flex:1;border:0;background:none;border-radius:9px;padding:8px 10px;font:600 14px/1.2 var(--f-body);color:var(--muted);cursor:pointer}
+.srch-tabs button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.srch-tabs span{font:600 11.5px/1 var(--f-mono,ui-monospace);color:var(--muted);margin-left:4px}
+.srch-tagf{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:46px;padding:4px 2px 8px;scrollbar-width:none}.srch-tagf::-webkit-scrollbar{display:none}.srch-tagf .chip{flex:none}
+.srch-more{display:block;margin:10px auto 4px}
+.srch-tagf .chip[aria-pressed="false"]{opacity:1;text-decoration:none;border-color:var(--line);box-shadow:none}
+.srch-tagf .chip[aria-pressed="true"]{background:color-mix(in srgb,var(--tc,var(--accent)) 14%,var(--surface));border-color:var(--tc,var(--accent));box-shadow:inset 0 0 0 1px var(--tc,var(--accent))}
 .imp-cities{display:flex;flex-wrap:wrap;gap:6px}.imp-cities span{background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:13px}.imp-cities b,.imp-tags b{font-weight:700;margin-left:2px}
 .imp-tags .chip{cursor:default}
 .imp-list{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:4px 0 8px}
@@ -1201,7 +1213,7 @@ gmp-advanced-marker,gmp-advanced-marker:focus,gmp-advanced-marker:focus-visible,
       <span class="spacer"></span>
       <button class="btn primary" data-act="add-place">+ Add place</button>
     </div>
-    <div class="bar"><div class="chips" id="chips" aria-label="Filter by tag"></div></div>
+    <div class="bar"><button class="toggle" id="savedtog" data-act="toggle-saved" aria-pressed="false" hidden title="Show your saved places on the map"><span class="sw2"></span>Saved places</button><div class="chips" id="chips" aria-label="Filter by tag"></div></div>
     <div class="mapwrap">
       <div id="map"></div>
       <div class="seg basesw" id="basesw" aria-label="Map style"></div>
@@ -2835,6 +2847,22 @@ function leaveMarker(m){
   pin.classList.remove('in','sel');pin.classList.add('out');m.options.interactive=false;
   setTimeout(()=>markerLayer.removeLayer(m),210);
 }
+/* Your saved places, shown faintly on the map so you can see what's nearby */
+const savedMarkers={};
+function savedVisible(){if(!SET.showSaved)return [];const used=new Set(S.places.map(p=>p.libRef).filter(Boolean)),hid=new Set(S.view.hidden||[]);
+  return STORE.library.filter(l=>l.lat!=null&&!used.has(l.id)&&!hid.has(l.tag)&&!S.places.some(p=>normTxt(p.name)===normTxt(l.name)&&Math.abs(p.lat-l.lat)<.001&&Math.abs(p.lng-l.lng)<.001))}
+function savedIcon(l){const t=TAGS.find(x=>x.id===l.tag)||{icon:'📍',color:'#64748B'};
+  return ML.divIcon({className:'',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-10],html:'<div class="pin pin-saved" style="--c:'+esc(t.color)+'">'+emo(t.icon,12)+'</div>'})}
+function savedPopup(l){const t=TAGS.find(x=>x.id===l.tag)||{icon:'📍',name:'Saved'};
+  return '<div class="pop"><div class="pop-tag">'+esc(t.icon)+' '+esc(t.name)+' · Saved</div><h3>'+esc(l.name)+'</h3>'+(l.city?'<p class="pop-meta">'+esc([l.city,l.country].filter(Boolean).join(', '))+'</p>':'')+(l.notes?'<p class="pop-notes">'+esc(l.notes)+'</p>':'')+
+    '<div class="pop-acts"><button class="btn small primary" data-pact="lib-day" data-lib="'+l.id+'">Add to a day</button><button class="btn small" data-pact="lib-open" data-lib="'+l.id+'">Edit</button></div></div>'}
+function renderSavedLayer(){
+  const vis=savedVisible(),now=new Set(vis.map(l=>l.id));
+  Object.keys(savedMarkers).forEach(id=>{if(!now.has(id)){const m=savedMarkers[id];delete savedMarkers[id];try{m.remove()}catch(e){}}});
+  vis.forEach(l=>{const key=l.tag+'|'+l.lat+'|'+l.lng;let m=savedMarkers[l.id];if(m&&m._wk===key)return;if(m){try{m.remove()}catch(e){}}
+    m=ML.marker([l.lat,l.lng],{icon:savedIcon(l),draggable:false,title:l.name,zIndexOffset:-500});m._wk=key;
+    m.bindPopup(()=>{const x=STORE.library.find(y=>y.id===l.id);return x?savedPopup(x):''},{maxWidth:260,autoPanPadding:[30,30]});m.addTo(map);savedMarkers[l.id]=m});
+  const tg=$('savedtog');if(tg){tg.hidden=!STORE.library.some(l=>l.lat!=null);tg.setAttribute('aria-pressed',!!SET.showSaved)}}
 function renderMap(){
   const vis=S.places.filter(visible),now=new Set(vis.map(p=>p.id));
   Object.keys(markers).forEach(id=>{if(!now.has(id)){const m=markers[id];delete markers[id];leaveMarker(m)}});
@@ -2855,7 +2883,7 @@ function renderMap(){
     m.on('click',()=>{const q=S.places.find(x=>x.id===id);if(q&&q.main)selectStop(q,true)});
     m.addTo(markerLayer);markers[id]=m;
   });
-  renderRoutes();
+  renderRoutes();renderSavedLayer();
 }
 // on phones the day picker and tag chips float over the top of the map, so keep pins clear of them
 const fitPad=()=>sheetOn()?{paddingTopLeft:[34,150],paddingBottomRight:[34,44],maxZoom:15}:{padding:[50,50],maxZoom:15};
@@ -2883,6 +2911,8 @@ map.on('popupopen',e=>{
     const a=b.dataset.pact;
     if(a==='cmode'){map.closePopup();const d=S.days.find(x=>x.id===b.dataset.day);if(d){d.tmode=d.mmode=b.dataset.mode;commit()}return}
     if(a==='hmode'){map.closePopup();setHleg(b.dataset.day,b.dataset.part,b.dataset.mode);return}
+    if(a==='lib-day'){const l=STORE.library.find(x=>x.id===b.dataset.lib);map.closePopup();if(l)openAddToTrip(l);return}
+    if(a==='lib-open'){const l=STORE.library.find(x=>x.id===b.dataset.lib);map.closePopup();if(l){ui.libReturn='plan';openLib(l)}return}
     if(a==='move-stay'){const m=stayMarkers[b.dataset.stay];map.closePopup();if(m)setMoving(m,true);return}
     if(a==='move'){const m=markers[b.dataset.id];map.closePopup();if(m)setMoving(m,true);return}
     if(a==='edit-stay'){map.closePopup();const st=S.stays.find(x=>x.id===b.dataset.stay);if(st)(GL?openStayView:openStay)(st);return}
@@ -3383,6 +3413,7 @@ function srchBias(){const c=ui.srch.ctx,k=c&&c.draft&&c.draft.city&&cityCoord(c.
 function openSearch(mode,ctx){
   ui.dlg='search';ui.srch={mode,ctx:ctx||{},q:(ctx&&ctx.q)||'',online:[],status:'',sel:0,list:[]};
   openDlg('<h2>'+SRCH_TITLE[mode]+'</h2>'+
+    (mode!=='city'&&mode!=='lib'&&STORE.library.length?'<div class="srch-tabs" role="tablist"><button type="button" role="tab" data-act="srch-tab" data-v="search" aria-pressed="true">Search</button><button type="button" role="tab" data-act="srch-tab" data-v="saved" aria-pressed="false">Saved places <span>'+STORE.library.length+'</span></button></div>':'')+
     '<label class="srch">'+ico('<circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/>')+'<input class="inp" id="f-q" placeholder="'+SRCH_PH[mode]+'" autocomplete="off" value="'+esc(ui.srch.q)+'" role="combobox" aria-controls="srch-res" aria-expanded="true"></label>'+
     '<div class="srch-res" id="srch-res" role="listbox"></div>'+
     '<div class="srch-alt">'+(mode==='city'?'':'<button type="button" class="srch-opt" data-act="srch-map">'+ico('<path d="M10 17.5s5.5-5 5.5-9.5a5.5 5.5 0 1 0-11 0c0 4.5 5.5 9.5 5.5 9.5z"/><circle cx="10" cy="8" r="2"/>')+'Pick on the map</button>')+
@@ -3469,8 +3500,28 @@ function searchOnline(){
     }).catch(()=>{clearTimeout(to);if(seq!==srchSeq||!ui.srch)return;onlineOK=false;ui.srch.status='offline';ui.srch.online=[];renderSearch()});
   },320);
 }
+// the area you're adding to: that day's stops, else its city, else the map
+function srchHere(){const c=ui.srch.ctx||{},d=c.day&&S.days.find(x=>x.id===c.day);
+  if(d){const ps=S.places.filter(p=>p.day===d.id&&p.lat!=null);if(ps.length)return {lat:ps.reduce((a,p)=>a+ +p.lat,0)/ps.length,lng:ps.reduce((a,p)=>a+ +p.lng,0)/ps.length};
+    const st=stayForNight(dayIdx(d.id));if(st)return {lat:st.lat,lng:st.lng};const cy=S.cities.find(x=>x.id===d.city);if(cy&&cy.lat!=null)return {lat:cy.lat,lng:cy.lng}}
+  return srchBias()}
+function renderSaved(box){
+  const q=normTxt(ui.srch.q),tf=ui.srch.tag,here=srchHere(),inTrip=new Set(S.places.map(p=>p.libRef).filter(Boolean));
+  const tn=id=>{const t=TAGS.find(x=>x.id===id);return t?t.name:''};
+  let L=STORE.library.filter(l=>(!tf||l.tag===tf)&&(!q||[l.name,l.city,l.country,l.notes,tn(l.tag)].some(x=>normTxt(x).includes(q))));
+  L.forEach(l=>{l._d=l.lat!=null?hav([here.lat,here.lng],[l.lat,l.lng]):1e9});L.sort((a,b)=>a._d-b._d);
+  const tags=TAGS.filter(t=>STORE.library.some(l=>l.tag===t.id));
+  const shown=L.slice(0,ui.srch.more?400:60);
+  const list=ui.srch.list=shown.map(l=>({kind:'mine',name:l.name,city:l.city,country:l.country,lat:l.lat,lng:l.lng,tag:l.tag,lib:l.id,_l:l}));if(ui.srch.sel>=list.length)ui.srch.sel=0;
+  let h='<div class="chips srch-tagf">'+'<button type="button" class="chip" data-act="srch-stag" data-tag="" aria-pressed="'+!tf+'">All</button>'+tags.map(t=>'<button type="button" class="chip" style="--tc:'+esc(t.color)+'" data-act="srch-stag" data-tag="'+t.id+'" aria-pressed="'+(tf===t.id)+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+'</div>';
+  if(!list.length)h+='<div class="si-note">'+(STORE.library.length?'No saved places match.':'You haven\u2019t saved any places yet.')+'</div>';
+  else h+='<div class="si-h">'+(q||tf?L.length+' match'+(L.length===1?'':'es')+', nearest first':'Nearest first')+'</div>'+list.map((r,i)=>{const t=TAGS.find(x=>x.id===r.tag),l=r._l;
+    return '<button type="button" class="srch-item'+(i===ui.srch.sel?' on':'')+'" role="option" aria-selected="'+(i===ui.srch.sel)+'" data-act="srch-pick" data-i="'+i+'"><span class="si-ico">'+esc(t?t.icon:'📍')+'</span><span class="si-t"><b>'+esc(r.name)+'</b><small>'+esc([l._d<1e8?fmtKm(l._d)+' away':'No location yet',l.city].filter(Boolean).join(' · '))+'</small></span>'+(inTrip.has(l.id)?'<span class="si-badge soft">In this trip</span>':'')+'</button>'}).join('');
+  if(L.length>shown.length)h+='<button type="button" class="linkbtn srch-more" data-act="srch-more">Show all '+L.length+'</button>';
+  box.innerHTML=h}
 function renderSearch(){
   const box=$('srch-res');if(!box||!ui.srch)return;
+  if(ui.srch.tab==='saved'){renderSaved(box);return}
   const loc=localResults(),web=ui.srch.online.filter(w=>(ui.srch.mode!=='city'||w.kind==='city')&&!loc.some(l=>normTxt(l.name)===normTxt(w.name)&&(w.lat==null||Math.abs(l.lat-w.lat)<.003)));
   const list=ui.srch.list=loc.concat(web);if(ui.srch.sel>=list.length)ui.srch.sel=0;
   const row=(r,i)=>{const t=r.tag&&TAGS.find(x=>x.id===r.tag),ic=r.kind==='city'?'🏙️':t?t.icon:'📍';
@@ -3822,6 +3873,8 @@ document.addEventListener('click',e=>{
     case 'toggle-travel':S.view.hideTravel=!S.view.hideTravel;save();closeQuick(true);$('panel').classList.toggle('hide-travel',!!S.view.hideTravel);b.setAttribute('aria-pressed',!S.view.hideTravel);break;
     case 'quick-mode':if(p)pickQuick(p,b.dataset.mode);break;
     case 'toggle-main':S.view.mainOnly=!S.view.mainOnly;save();renderBar();renderMap();break;
+    case 'toggle-saved':{SET.showSaved=!SET.showSaved;saveSet();renderSavedLayer();const n=savedVisible().length;
+      if(SET.showSaved){if(!n)toast('None of your saved places are near this trip\u2019s map yet.');else{let inView=n;try{const bd=GL?map.g.getBounds():map.getBounds();inView=savedVisible().filter(l=>GL?bd.contains({lat:l.lat,lng:l.lng}):bd.contains([l.lat,l.lng])).length}catch(e){}toast(n+' saved place'+(n===1?'':'s')+' shown'+(inView<n?', '+inView+' in this view. Zoom out to see the rest.':'.'))}}break}
     case 'toggle-tag':{const h=S.view.hidden,t=b.dataset.tag;S.view.hidden=h.includes(t)?h.filter(x=>x!==t):h.concat(t);save();renderBar();renderMap();break}
     case 'show-all-tags':S.view.hidden=[];save();renderBar();renderMap();break;
     case 'focus':if(p)focusPlace(p);break;
@@ -3832,7 +3885,12 @@ document.addEventListener('click',e=>{
       insertDayAt(k,{id:uid('d'),city:cid,start:'09:00'},true);S.view.ccol=(S.view.ccol||[]).filter(x=>x!==cid);commit();break}
     case 'add-city':openSearch('city',{});break;
     case 'add-stop':{const id=b.dataset.day,dd=S.days.find(x=>x.id===id),c=dd&&S.cities.find(x=>x.id===dd.city);openSearch('place',{day:id,main:true,draft:{city:c?c.name:''}});break}
-    case 'srch-pick':{const r=ui.srch&&ui.srch.list[+b.dataset.i];if(r)pickSearch(r);break}
+    case 'srch-pick':{const r=ui.srch&&ui.srch.list[+b.dataset.i];if(r){if(r.lat==null){const h=srchHere();r.lat=h.lat;r.lng=h.lng}pickSearch(r)}break}
+    case 'srch-tab':{if(!ui.srch)break;ui.srch.tab=b.dataset.v;ui.srch.sel=0;document.querySelectorAll('.srch-tabs [data-act=srch-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      const q=$('f-q');if(q){q.placeholder=ui.srch.tab==='saved'?'Filter your saved places':SRCH_PH[ui.srch.mode];q.focus()}
+      const alt=document.querySelector('.srch-alt');if(alt)alt.hidden=ui.srch.tab==='saved';renderSearch();if(ui.srch.tab!=='saved'&&ui.srch.q)searchOnline();break}
+    case 'srch-stag':{if(!ui.srch)break;ui.srch.tag=b.dataset.tag||null;ui.srch.sel=0;renderSearch();break}
+    case 'srch-more':{if(!ui.srch)break;ui.srch.more=true;renderSearch();break}
     case 'srch-map':searchFallback('map');break;
     case 'srch-manual':searchFallback('manual');break;
     case 'cc-change':{const f=$('f-ccfield'),l=$('f-ccline');if(f){f.hidden=false;$('f-ccountry').focus();$('f-ccountry').select()}if(l)l.hidden=true;break}
@@ -4415,7 +4473,10 @@ function saveLib(){
   ui.libDraft=null;closeDlg();commit();gtoast(SET.view==='plan'?'Saved '+l.name+' to Saved places. Add it to a day from there.':'Saved '+l.name);
 }
 function tripDayOptions(T,sel){return T.cities.map(c=>'<optgroup label="'+esc(c.name)+'">'+T.days.filter(d=>d.city===c.id).map(d=>{const i=T.days.indexOf(d),dt=new Date(T.trip.start+'T12:00:00');dt.setDate(dt.getDate()+i);return '<option value="'+d.id+'"'+(sel===d.id?' selected':'')+'>Day '+dn(i)+' · '+fmt(dt,{weekday:'short',month:'short',day:'numeric'})+'</option>'}).join('')+'</optgroup>').join('')}
-function bestDay(T,l){const c=T.cities.find(c=>c.name.toLowerCase()===String(l.city||'').toLowerCase());const d=c&&T.days.find(d=>d.city===c.id);return (d||T.days[0]||{}).id}
+function bestDay(T,l){
+  if(l.lat!=null){let best=null,bd=1e9;T.places.forEach(p=>{if(!p.day||p.lat==null)return;const d=(p.lat-l.lat)**2+(p.lng-l.lng)**2;if(d<bd){bd=d;best=p.day}});
+    T.stays.forEach((st,k)=>{if(st.lat==null)return;const d=(st.lat-l.lat)**2+(st.lng-l.lng)**2;if(d<bd){const dd=T.days[Math.max(0,Math.min(T.days.length-1,st.ci))];if(dd){bd=d;best=dd.id}}});
+    if(best&&bd<1)return best}const c=T.cities.find(c=>c.name.toLowerCase()===String(l.city||'').toLowerCase());const d=c&&T.days.find(d=>d.city===c.id);return (d||T.days[0]||{}).id}
 function openAddToTrip(l){
   ui.dlg='addtrip';ui.form={id:l.id,main:false,trip:S.id};
   const ids=Object.keys(STORE.trips),T=S;
@@ -4905,7 +4966,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='pin-other-c'||t.id==='pin-icon-c'){pinCfg();SET[t.id==='pin-other-c'?'pinOther':'pinIcon']=t.value.toUpperCase();applyPins();return}
-  if(t.id==='f-q'&&ui.srch){ui.srch.q=t.value;ui.srch.sel=0;renderSearch();searchOnline();return}
+  if(t.id==='f-q'&&ui.srch){ui.srch.q=t.value;ui.srch.sel=0;renderSearch();if(ui.srch.tab!=='saved')searchOnline();return}
   if(t.id==='lib-q'){ui.libQ=t.value;clearTimeout(ui.libT);ui.libT=setTimeout(()=>renderPage(false),120);return}
   if(t.id==='f-lct'){const cc=$('f-lco'),g=guessCountry(t.value);if(cc&&g&&(!cc.value||cc.dataset.auto==='1'))cc.value=g}
   if(t.id==='f-lco')t.dataset.auto='';
