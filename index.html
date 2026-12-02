@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612021401"></script>
+<script src="config.js?v=202612021503"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -751,8 +751,6 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .segstack .seg{max-width:100%}
 .dayrow{overflow-x:auto;scrollbar-width:none;animation:rowIn .22s ease both}.dayrow::-webkit-scrollbar{display:none}
 .dayrow button{flex:none}
-.dayrow .seg-day small{font:500 11.5px/1 var(--f-body);color:var(--muted);margin-left:5px}
-.dayrow .seg-day[aria-pressed="true"] small{color:inherit;opacity:.8}
 .dayrow .seg-all{font-weight:600}
 @keyframes rowIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .reduce-motion .dayrow{animation:none}
@@ -3190,8 +3188,8 @@ function renderBar(){
     S.cities.filter(c=>cityDaysAll(c.id).length).map(c=>'<i class="seg-sep" aria-hidden="true"></i><button class="seg-city" data-act="set-day" data-day="'+c.id+'" aria-pressed="'+(c.id===oc)+'">'+esc(c.name)+'</button>').join('');
   const dr=$('dayrow'),ds=oc?cityDaysAll(oc):[];
   dr.hidden=!ds.length;document.documentElement.classList.toggle('dayrow-on',!!ds.length);
-  dr.innerHTML=ds.length?'<button class="seg-all" data-act="set-day" data-day="'+oc+'" aria-pressed="'+(v.day===oc)+'">All days</button><i class="seg-sep" aria-hidden="true"></i>'+ds.map((d,k)=>{const n=SET.dayNum==='city'?k+1:dayIdx(d.id)+1,dt=dayDate(dayIdx(d.id));
-      return '<button class="seg-day" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v.day===d.id)+'" aria-label="Day '+n+'"><span class="dot" style="--dc:'+dayColor(d.id)+'"></span>'+n+'<small>'+dt.toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</small></button>'}).join(''):'';
+  dr.innerHTML=ds.length?'<button class="seg-all" data-act="set-day" data-day="'+oc+'" aria-pressed="'+(v.day===oc)+'">All days</button><i class="seg-sep" aria-hidden="true"></i>'+ds.map((d,k)=>{const n=SET.dayNum==='city'?k+1:dayIdx(d.id)+1;
+      return '<button class="seg-day" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v.day===d.id)+'" aria-label="Day '+n+'"><span class="dot" style="--dc:'+dayColor(d.id)+'"></span>'+n+'</button>'}).join(''):'';
   if(ds.length)pill(dr,'[aria-pressed="true"]','segd');
   pill($('dayseg'),'[aria-pressed="true"]','seg');
   $('mainonly').setAttribute('aria-pressed',v.mainOnly);
@@ -4755,7 +4753,7 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612021401"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612021503"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
