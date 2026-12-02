@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612021351"></script>
+<script src="config.js?v=202612021401"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -747,12 +747,16 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .seg-sep{width:1px;align-self:stretch;margin:5px 3px;background:var(--line);flex:none}
 .seg .seg-city{font-weight:700}
 .seg .seg-day{padding:6px 9px;font-family:var(--f-mono);font-size:12.5px}
-.seg .seg-city[aria-expanded="true"]{padding-right:8px}
-.seg .seg-city[aria-expanded="true"]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-1px) rotate(-45deg);opacity:.55}
-.seg .seg-day.in{animation:segIn .32s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0) * 28ms)}
-@keyframes segIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.seg .seg-day.in{animation:none}}
-.reduce-motion .seg .seg-day.in{animation:none}
+.segstack{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%}
+.segstack .seg{max-width:100%}
+.dayrow{overflow-x:auto;scrollbar-width:none;animation:rowIn .22s ease both}.dayrow::-webkit-scrollbar{display:none}
+.dayrow button{flex:none}
+.dayrow .seg-day small{font:500 11.5px/1 var(--f-body);color:var(--muted);margin-left:5px}
+.dayrow .seg-day[aria-pressed="true"] small{color:inherit;opacity:.8}
+.dayrow .seg-all{font-weight:600}
+@keyframes rowIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.reduce-motion .dayrow{animation:none}
+@media (prefers-reduced-motion:reduce){.dayrow{animation:none}}
 .plan-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 -4px}
 .plan-tools .linkbtn{margin-left:auto}
 .mini-toggle{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 2px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -1120,7 +1124,10 @@ gmp-advanced-marker,gmp-advanced-marker:focus,gmp-advanced-marker:focus-visible,
   html.plan-view .mapcol .bar{position:absolute;left:0;right:0;z-index:1100;padding:0 10px;flex-wrap:nowrap;pointer-events:none}
   html.plan-view .mapcol .bar>*{pointer-events:auto}
   html.plan-view .mapcol .bar:first-child{top:calc(env(safe-area-inset-top,0px) + 10px)}
-  html.plan-view .mapcol .bar:nth-child(2){top:calc(env(safe-area-inset-top,0px) + 58px);gap:6px}
+  html.plan-view .mapcol .bar:nth-child(2){top:calc(env(safe-area-inset-top,0px) + 58px);gap:6px;transition:top .2s ease}
+  html.plan-view.dayrow-on .mapcol .bar:nth-child(2){top:calc(env(safe-area-inset-top,0px) + 106px)}
+  html.plan-view .segstack{flex:1 1 auto;min-width:0}
+  html.plan-view #dayrow{box-shadow:0 4px 16px rgba(0,0,0,.14)}
   html.plan-view #dayseg{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;box-shadow:0 4px 16px rgba(0,0,0,.14)}
   html.plan-view #dayseg::-webkit-scrollbar,html.plan-view .chips::-webkit-scrollbar{display:none}
   html.plan-view #dayseg button{flex:none}
@@ -1214,7 +1221,7 @@ gmp-advanced-marker,gmp-advanced-marker:focus,gmp-advanced-marker:focus-visible,
 
   <main class="mapcol">
     <div class="bar">
-      <div class="seg" id="dayseg" aria-label="Show days"></div>
+      <div class="segstack"><div class="seg" id="dayseg" aria-label="Show cities"></div><div class="seg dayrow" id="dayrow" aria-label="Show days" hidden></div></div>
       <button class="toggle" id="mainonly" data-act="toggle-main" aria-pressed="false"><span class="sw2"></span>Itinerary only</button>
       <span class="spacer"></span>
       <button class="btn primary" data-act="add-place">+ Add place</button>
@@ -3177,12 +3184,15 @@ function segOpenCity(){const v=S.view.day;if(!v||v==='all')return null;if(S.citi
   const own=S.days.find(d=>d.id===v);if(ui.segCity&&cityDaysAll(ui.segCity).some(d=>d.id===v))return ui.segCity;return own?own.city:null}
 function renderBar(){
   const v=S.view;
+  const oc=segOpenCity();
+  // cities stay put on the top row; the open city is highlighted and its days get their own row underneath
   $('dayseg').innerHTML='<button data-act="set-day" data-day="all" aria-pressed="'+(v.day==='all')+'">All</button>'+
-    S.cities.filter(c=>cityDaysAll(c.id).length).map(c=>{const open=c.id===segOpenCity(),ds=cityDaysAll(c.id);
-      return '<i class="seg-sep" aria-hidden="true"></i><button class="seg-city'+(open?' open':'')+'" data-act="set-day" data-day="'+c.id+'" aria-pressed="'+(v.day===c.id)+'" aria-expanded="'+open+'">'+esc(c.name)+'</button>'+
-      // a city's days only appear once you pick that city
-      (open?ds.map((d,k)=>{const n=SET.dayNum==='city'?k+1:dayIdx(d.id)+1;return '<button class="seg-day'+(ui.segAnim===c.id?' in':'')+'" style="--i:'+k+'" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v.day===d.id)+'" aria-label="Day '+n+'"><span class="dot" style="--dc:'+dayColor(d.id)+'"></span>'+n+'</button>'}).join(''):'')}).join('');
-  ui.segAnim=null;
+    S.cities.filter(c=>cityDaysAll(c.id).length).map(c=>'<i class="seg-sep" aria-hidden="true"></i><button class="seg-city" data-act="set-day" data-day="'+c.id+'" aria-pressed="'+(c.id===oc)+'">'+esc(c.name)+'</button>').join('');
+  const dr=$('dayrow'),ds=oc?cityDaysAll(oc):[];
+  dr.hidden=!ds.length;document.documentElement.classList.toggle('dayrow-on',!!ds.length);
+  dr.innerHTML=ds.length?'<button class="seg-all" data-act="set-day" data-day="'+oc+'" aria-pressed="'+(v.day===oc)+'">All days</button><i class="seg-sep" aria-hidden="true"></i>'+ds.map((d,k)=>{const n=SET.dayNum==='city'?k+1:dayIdx(d.id)+1,dt=dayDate(dayIdx(d.id));
+      return '<button class="seg-day" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v.day===d.id)+'" aria-label="Day '+n+'"><span class="dot" style="--dc:'+dayColor(d.id)+'"></span>'+n+'<small>'+dt.toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</small></button>'}).join(''):'';
+  if(ds.length)pill(dr,'[aria-pressed="true"]','segd');
   pill($('dayseg'),'[aria-pressed="true"]','seg');
   $('mainonly').setAttribute('aria-pressed',v.mainOnly);
   $('chips').innerHTML=S.tags.filter(t=>v.hidden.includes(t.id)||S.places.some(p=>p.tag===t.id)).map(t=>{const c=S.places.filter(p=>p.tag===t.id&&(!v.mainOnly||p.main)&&(v.day==='all'||(p.day&&inView(p.day)))).length;
@@ -3812,7 +3822,7 @@ document.addEventListener('click',e=>{
     case 'open-day':{ui.tab='plan';SET.panelTab='plan';saveSet();ui.anim.tab=true;renderHead();renderPanel();const id=b.dataset.day;if(S.view.day!==id)setMapView(id);else syncDayFocus(true);break}
     case 'set-day':{
       const nd=(S.view.day===b.dataset.day&&(b.classList.contains('day-h')||b.classList.contains('city-h')||b.classList.contains('sm-dmain')||b.classList.contains('sm-ch')))?'all':b.dataset.day;
-      if(S.cities.some(c=>c.id===nd)){if(segOpenCity()!==nd)ui.segAnim=nd;ui.segCity=nd}
+      if(S.cities.some(c=>c.id===nd))ui.segCity=nd;
       else if(nd!=='all'&&b.classList.contains('seg-day'))ui.segCity=segOpenCity();
       setMapView(nd);break}
     case 'basemap':setBasemap(b.dataset.kind,true);renderPanel();renderMap();break;
@@ -4745,7 +4755,7 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612021351"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612021401"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
