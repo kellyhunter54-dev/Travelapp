@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202611180907"></script>
+<script src="config.js?v=202612021351"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -747,6 +747,12 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .seg-sep{width:1px;align-self:stretch;margin:5px 3px;background:var(--line);flex:none}
 .seg .seg-city{font-weight:700}
 .seg .seg-day{padding:6px 9px;font-family:var(--f-mono);font-size:12.5px}
+.seg .seg-city[aria-expanded="true"]{padding-right:8px}
+.seg .seg-city[aria-expanded="true"]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-1px) rotate(-45deg);opacity:.55}
+.seg .seg-day.in{animation:segIn .32s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0) * 28ms)}
+@keyframes segIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.seg .seg-day.in{animation:none}}
+.reduce-motion .seg .seg-day.in{animation:none}
 .plan-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 -4px}
 .plan-tools .linkbtn{margin-left:auto}
 .mini-toggle{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 2px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -3166,11 +3172,17 @@ function renderPanel(){
   else el.classList.remove('stagger');
   ui.anim.tab=false;
 }
+// which city's days are showing in the day picker: the city you picked, or the city of the day you picked
+function segOpenCity(){const v=S.view.day;if(!v||v==='all')return null;if(S.cities.some(c=>c.id===v))return v;
+  const own=S.days.find(d=>d.id===v);if(ui.segCity&&cityDaysAll(ui.segCity).some(d=>d.id===v))return ui.segCity;return own?own.city:null}
 function renderBar(){
   const v=S.view;
   $('dayseg').innerHTML='<button data-act="set-day" data-day="all" aria-pressed="'+(v.day==='all')+'">All</button>'+
-    S.cities.map(c=>'<i class="seg-sep" aria-hidden="true"></i><button class="seg-city" data-act="set-day" data-day="'+c.id+'" aria-pressed="'+(v.day===c.id)+'">'+esc(c.name)+'</button>'+
-      cityDaysAll(c.id).map((d,k)=>{const n=SET.dayNum==='city'?k+1:dayIdx(d.id)+1;return '<button class="seg-day" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v.day===d.id)+'" aria-label="Day '+n+'"><span class="dot" style="--dc:'+dayColor(d.id)+'"></span>'+n+'</button>'}).join('')).join('');
+    S.cities.filter(c=>cityDaysAll(c.id).length).map(c=>{const open=c.id===segOpenCity(),ds=cityDaysAll(c.id);
+      return '<i class="seg-sep" aria-hidden="true"></i><button class="seg-city'+(open?' open':'')+'" data-act="set-day" data-day="'+c.id+'" aria-pressed="'+(v.day===c.id)+'" aria-expanded="'+open+'">'+esc(c.name)+'</button>'+
+      // a city's days only appear once you pick that city
+      (open?ds.map((d,k)=>{const n=SET.dayNum==='city'?k+1:dayIdx(d.id)+1;return '<button class="seg-day'+(ui.segAnim===c.id?' in':'')+'" style="--i:'+k+'" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v.day===d.id)+'" aria-label="Day '+n+'"><span class="dot" style="--dc:'+dayColor(d.id)+'"></span>'+n+'</button>'}).join(''):'')}).join('');
+  ui.segAnim=null;
   pill($('dayseg'),'[aria-pressed="true"]','seg');
   $('mainonly').setAttribute('aria-pressed',v.mainOnly);
   $('chips').innerHTML=S.tags.filter(t=>v.hidden.includes(t.id)||S.places.some(p=>p.tag===t.id)).map(t=>{const c=S.places.filter(p=>p.tag===t.id&&(!v.mainOnly||p.main)&&(v.day==='all'||(p.day&&inView(p.day)))).length;
@@ -3800,6 +3812,8 @@ document.addEventListener('click',e=>{
     case 'open-day':{ui.tab='plan';SET.panelTab='plan';saveSet();ui.anim.tab=true;renderHead();renderPanel();const id=b.dataset.day;if(S.view.day!==id)setMapView(id);else syncDayFocus(true);break}
     case 'set-day':{
       const nd=(S.view.day===b.dataset.day&&(b.classList.contains('day-h')||b.classList.contains('city-h')||b.classList.contains('sm-dmain')||b.classList.contains('sm-ch')))?'all':b.dataset.day;
+      if(S.cities.some(c=>c.id===nd)){if(segOpenCity()!==nd)ui.segAnim=nd;ui.segCity=nd}
+      else if(nd!=='all'&&b.classList.contains('seg-day'))ui.segCity=segOpenCity();
       setMapView(nd);break}
     case 'basemap':setBasemap(b.dataset.kind,true);renderPanel();renderMap();break;
     case 'open':if(p)selectStop(p,false);break;
@@ -4731,7 +4745,7 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v="]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612021351"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
