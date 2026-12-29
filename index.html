@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291513"></script>
+<script src="config.js?v=202612291629"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1066,6 +1066,8 @@ path.rt-est{opacity:.5}
 .bkc-main small,.te-empty small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
 .bkc-code{font-size:11.5px;padding:3px 7px;border-radius:7px;background:var(--surface-2);flex:none}
 .te-empty{border-left-style:dashed;--bc:var(--muted);background:transparent}
+.diag-txt{width:100%;min-height:300px;font-size:11.5px;line-height:1.45;white-space:pre;overflow:auto}
+.diag-row{align-items:center;gap:10px;margin:10px 0 4px}
 .costrow{display:flex;gap:8px;align-items:center}.costrow .inp{flex:1;min-width:0}.costrow .sseg{flex:none}
 .jr .costf{margin-top:12px}
 .gsi-btn{min-height:44px;margin:6px 0 4px;width:fit-content;border-radius:999px;overflow:hidden;color-scheme:light}
@@ -2347,7 +2349,16 @@ const gPending={},gFail={},gQueue=[];let gActive=0,gRefreshT,gErrs=[],gLimitNote
 // a route that failed is tried again after a while, and a burst of errors only pauses lookups for a few minutes
 const gFailed=k=>gFail[k]&&Date.now()-gFail[k]<(gFail[k+'#none']?60:8)*60e3;
 const gPaused=()=>{const t=Date.now();gErrs=gErrs.filter(x=>t-x<4*60e3);return gErrs.length>=6};
-function requestG(A,B,mode,ga,gb){const k=gKey(A,B,mode);if(gCache[k]||gPending[k]||gFailed(k)||!G_TM[mode]||gPaused())return;if(!gUse('route')){gFail[k]=Date.now();if(!gLimitNoted){gLimitNoted=true;setTimeout(()=>gtoast('You\u2019ve used today\u2019s Google route lookups, so new routes show as straight-line estimates until tomorrow.'),600)}return}gPending[k]=1;gQueue.push([k,A,B,mode,ga,gb]);gPump()}
+/* ---------- route log, for the diagnostic report in Settings ----------
+   Keeps the last 600 Google route events on this device (no place names or coordinates): what was asked for,
+   from which view, and what came back. */
+const GLKEY='waypoint-glog';let GLOG=[];try{GLOG=JSON.parse(localStorage.getItem(GLKEY)||'[]')}catch(e){}
+const gDiag={saveFail:0,saveErr:'',evicted:0,skippedPaused:0,skippedFailed:0,session:Date.now()};
+let gLogT;function glog(ev,o){GLOG.push(Object.assign({t:Date.now(),ev},o||{}));if(GLOG.length>600)GLOG.splice(0,GLOG.length-600);
+  clearTimeout(gLogT);gLogT=setTimeout(()=>{try{localStorage.setItem(GLKEY,JSON.stringify(GLOG))}catch(e){}},1500)}
+const gView=()=>{const v=S&&S.view?S.view.day:'';return (SET.view||'')+':'+(v==='all'?'all':S.cities.some(c=>c.id===v)?'city':v?'day':'?')}
+let gNoAsk=false;
+function requestG(A,B,mode,ga,gb){const k=gKey(A,B,mode);if(gNoAsk||gCache[k]||gPending[k]||!G_TM[mode])return;if(gFailed(k)){gDiag.skippedFailed++;return}if(gPaused()){gDiag.skippedPaused++;return}if(!gUse('route')){glog('limit',{m:mode});gFail[k]=Date.now();if(!gLimitNoted){gLimitNoted=true;setTimeout(()=>gtoast('You\u2019ve used today\u2019s Google route lookups, so new routes show as straight-line estimates until tomorrow.'),600)}return}gPending[k]=1;glog('ask',{m:mode,km:+hav(A,B).toFixed(1),v:gView(),gid:(ga?1:0)+(gb?1:0),again:gFail[k]?1:0});gQueue.push([k,A,B,mode,ga,gb]);gPump()}
 // keep the shape of a long route while cutting it to about 300 points (Douglas-Peucker)
 function simplifyPath(pts,max){if(pts.length<=max)return pts;let eps=0.00002,out=pts;
   const dp=(a,b,keep)=>{let m=-1,mi=0;const [ax,ay]=pts[a],[bx,by]=pts[b],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1e-12;
@@ -2356,7 +2367,7 @@ function simplifyPath(pts,max){if(pts.length<=max)return pts;let eps=0.00002,out
   for(let n=0;n<12&&out.length>max;n++){const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;dp(0,pts.length-1,keep);out=pts.filter((_,i)=>keep[i]);eps*=1.6}
   return out}
 function gPump(){
-  while(gActive<2&&gQueue.length){const [k,A,B,mode,ga,gb]=gQueue.shift();gActive++;
+  while(gActive<2&&gQueue.length){const [k,A,B,mode,ga,gb]=gQueue.shift();gActive++;const t0=Date.now(),info={via:(ga||gb)?'place':'plain'};
     Promise.all([GM.importLibrary('routes'),(ga||gb)?GM.importLibrary('places').catch(()=>null):null]).then(([{Route},pl])=>{
       // a place's Google ID routes to its real entrance instead of the nearest bit of road to the pin
       const end=(P,g)=>g&&pl&&pl.Place?new pl.Place({id:g}):{lat:P[0],lng:P[1]};
@@ -2365,8 +2376,8 @@ function gPump(){
       const plain=()=>Route.computeRoutes(Object.assign({origin:{lat:A[0],lng:A[1]},destination:{lat:B[0],lng:B[1]}},base));
       const has=res=>res&&res.routes&&res.routes.some(x=>x&&x.path&&x.path.length);
       // Google has no public transit data in some countries (Japan, for one): draw the road route and estimate the ride
-      const byRoad=()=>!gUse('route')?Promise.reject(Object.assign(new Error('limit'),{none:true})):Route.computeRoutes({origin:{lat:A[0],lng:A[1]},destination:{lat:B[0],lng:B[1]},travelMode:'DRIVING',fields:base.fields}).then(d=>{if(d&&d.routes)d.routes.forEach(x=>{x.durationMillis=Math.round((x.durationMillis||0)*1.3+8*60000);x.est=true});return d});
-      const first=(ga||gb)?Route.computeRoutes(Object.assign({origin:end(A,ga),destination:end(B,gb)},base)).catch(plain):plain();
+      const byRoad=()=>{info.via='road';glog('road',{m:mode});return !gUse('route')?Promise.reject(Object.assign(new Error('limit'),{none:true})):Route.computeRoutes({origin:{lat:A[0],lng:A[1]},destination:{lat:B[0],lng:B[1]},travelMode:'DRIVING',fields:base.fields}).then(d=>{if(d&&d.routes)d.routes.forEach(x=>{x.durationMillis=Math.round((x.durationMillis||0)*1.3+8*60000);x.est=true});return d})};
+      const first=(ga||gb)?Route.computeRoutes(Object.assign({origin:end(A,ga),destination:end(B,gb)},base)).catch(e=>{info.via='place>plain';glog('placefail',{m:mode,err:String(e&&(e.message||e.code)||e).slice(0,120)});return plain()}):plain();
       return mode==='transit'?first.then(res=>has(res)?res:byRoad(),()=>byRoad()):first})
       .then(res=>{const rs=(res&&res.routes||[]).filter(x=>x&&x.path&&x.path.length);
         // quickest of the routes Google offers
@@ -2374,10 +2385,11 @@ function gPump(){
         let pts=r.path.map(q=>{const la=typeof q.lat==='function'?q.lat():q.lat,ln=typeof q.lng==='function'?q.lng():q.lng;return [+(+la).toFixed(5),+(+ln).toFixed(5)]});
         pts=simplifyPath(pts,300);
         gCache[k]={t:Date.now(),km:(r.distanceMeters||0)/1000,min:Math.max(1,Math.round((r.durationMillis||0)/60000)),path:pts};
-        const keys=Object.keys(gCache);if(keys.length>500)keys.sort((a,b)=>gCache[a].t-gCache[b].t).slice(0,keys.length-500).forEach(x=>delete gCache[x]);
-        try{localStorage.setItem(GKEY,JSON.stringify(gCache))}catch(e){}
+        const keys=Object.keys(gCache);if(keys.length>500){gDiag.evicted+=keys.length-500;keys.sort((a,b)=>gCache[a].t-gCache[b].t).slice(0,keys.length-500).forEach(x=>delete gCache[x])}
+        try{localStorage.setItem(GKEY,JSON.stringify(gCache))}catch(e){gDiag.saveFail++;gDiag.saveErr=String(e&&e.name||e).slice(0,60)}
+        glog('ok',{m:mode,ms:Date.now()-t0,min:gCache[k].min,pts:pts.length,via:info.via});
         clearTimeout(gRefreshT);gRefreshT=setTimeout(()=>{renderPanel();renderRoutes()},250)})
-      .catch(e=>{gFail[k]=Date.now();if(e&&e.none)gFail[k+'#none']=1;else{delete gFail[k+'#none'];gErrs.push(Date.now())}})
+      .catch(e=>{gFail[k]=Date.now();glog(e&&e.none?'none':'err',{m:mode,ms:Date.now()-t0,via:info.via,err:String(e&&(e.message||e.code)||e).slice(0,140)});if(e&&e.none)gFail[k+'#none']=1;else{delete gFail[k+'#none'];gErrs.push(Date.now())}})
       .finally(()=>{delete gPending[k];gActive--;gPump()})}
 }
 const legMins=(r,mode)=>r.min!=null?r.min:minsFor(mode,r.km);
@@ -4851,6 +4863,44 @@ function gSetOn(on){const c=gCfg();if(!c)return;const o=c.built?{on}:Object.assi
 function gUsageHtml(){const u=gUsage();
   return '<div class="gusage"><div class="gu-h">This month on this device <small>(the app stops itself at its limit, well under Google’s free amount)</small></div>'+Object.keys(G_LIMIT).map(k=>{const l=G_LIMIT[k],n=u.m[k]||0;
     return '<div class="gu-r"><span>'+l.label+'</span><span class="gu-bar"><i style="width:'+Math.min(100,n/l.m*100).toFixed(1)+'%"></i></span><span class="mono">'+n.toLocaleString()+' / '+l.m.toLocaleString()+'</span></div>'}).join('')+'</div>'}
+// A plain-text report of what the app is doing with Google routes, to paste into a chat when something looks off
+function diagReport(){
+  const L=[],pad=n=>String(n).padStart(2,'0'),tm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+  const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  const now=Date.now(),today=day(now),u=gUsage(),c=gCfg();
+  L.push('WAYPOINT DIAGNOSTIC REPORT','Made '+new Date().toString(),'Build '+((document.querySelector('script[src*="config.js?v="]')||{}).src||'').split('v=').pop()+' · '+(APP.standalone?'installed app':'browser tab')+' · '+(navigator.onLine?'online':'offline'),
+    'Device: '+navigator.userAgent.replace(/\s+/g,' ').slice(0,160),'Screen '+screen.width+'x'+screen.height+' @'+(window.devicePixelRatio||1)+'x · zone '+HOME_TZ,'');
+  L.push('GOOGLE','Map: '+(GL?'connected':c&&c.on?'not loading ('+(window.GFAIL||'unknown')+')':'off'));
+  Object.keys(G_LIMIT).forEach(k=>L.push('  '+G_LIMIT[k].label+': today '+(u.d[k]||0)+'/'+G_LIMIT[k].d+', this month '+(u.m[k]||0)+'/'+G_LIMIT[k].m));
+  const ck=Object.keys(gCache),byM={};let bytes=0;try{bytes=(localStorage.getItem(GKEY)||'').length}catch(e){}
+  ck.forEach(k=>{const m=k.split(':')[0];byM[m]=(byM[m]||0)+1});
+  const ages=ck.map(k=>gCache[k].t).sort();
+  L.push('Saved routes on this device: '+ck.length+'/500 ('+Object.entries(byM).map(([m,n])=>m+' '+n).join(', ')+'), about '+Math.round(bytes/1024)+' KB'+(ages.length?', oldest '+Math.round((now-ages[0])/864e5)+' days':''));
+  L.push('This session: saving routes failed '+gDiag.saveFail+'x'+(gDiag.saveErr?' ('+gDiag.saveErr+')':'')+', removed to make room '+gDiag.evicted+', skipped while paused '+gDiag.skippedPaused+', skipped after a failure '+gDiag.skippedFailed+', errors in last 4 min '+gErrs.filter(x=>now-x<24e4).length+(gPaused()?' (PAUSED)':''),'');
+  // what's on screen right now
+  let legs=0,live=0,est={};const add=lg=>{if(!lg||lg.mode==='plane')return;legs++;if(lg.live)live++;else est[lg.mode]=(est[lg.mode]||0)+1};
+  // counting legs must not look anything up
+  gNoAsk=true;try{S.days.forEach((d,i)=>{dayPlan(d.id).forEach(x=>add(x.leg));['m','e'].forEach(pt=>add(hotelLeg(d.id,pt)));const x=transferOf(i);if(x)add(x)})}catch(e){}finally{gNoAsk=false}
+  L.push('THIS TRIP','Days '+S.days.length+', cities '+S.cities.length+', itinerary stops '+S.places.filter(p=>p.main&&p.day).length+', hotels '+S.stays.length+', view '+gView(),
+    'Legs in the whole trip: '+legs+', with a real Google route '+live+', estimates '+(legs-live)+(legs-live?' ('+Object.entries(est).map(([m,n])=>m+' '+n).join(', ')+')':''),'');
+  // the log
+  const todays=GLOG.filter(e=>day(e.t)===today),cnt={};todays.forEach(e=>{const k=e.ev+(e.m?' '+e.m:'');cnt[k]=(cnt[k]||0)+1});
+  const byView={};todays.filter(e=>e.ev==='ask').forEach(e=>{byView[e.v]=(byView[e.v]||0)+1});
+  const byHour={};todays.filter(e=>e.ev==='ask'||e.ev==='road').forEach(e=>{const h=pad(new Date(e.t).getHours())+':00';byHour[h]=(byHour[h]||0)+1});
+  L.push('ROUTE LOOKUPS TODAY (from the log on this device)','By result: '+(Object.keys(cnt).length?Object.entries(cnt).map(([k,n])=>k+' '+n).join(', '):'none'),
+    'Asked from: '+(Object.keys(byView).length?Object.entries(byView).map(([k,n])=>k+' '+n).join(', '):'nothing'),
+    'By hour: '+(Object.keys(byHour).length?Object.entries(byHour).sort().map(([k,n])=>k+' '+n).join(', '):'nothing'),'');
+  const days={};GLOG.forEach(e=>{if(e.ev==='ask'||e.ev==='road'){const d=day(e.t);days[d]=(days[d]||0)+1}});
+  L.push('Lookups per day (log goes back to '+(GLOG.length?day(GLOG[0].t):'nothing yet')+'): '+(Object.keys(days).length?Object.entries(days).sort().map(([k,n])=>k+' '+n).join(', '):'none'),'');
+  L.push('LAST 80 EVENTS (time, event, mode, details)');
+  GLOG.slice(-80).forEach(e=>{const x=Object.keys(e).filter(k=>!['t','ev','m'].includes(k)).map(k=>k+'='+e[k]).join(' ');L.push(day(e.t).slice(5)+' '+tm(e.t)+'  '+e.ev.padEnd(9)+' '+(e.m||'').padEnd(8)+' '+x)});
+  L.push('','SYNC',canSync()?'Signed in, last synced '+(SYNC.at?new Date(SYNC.at).toLocaleString():'never')+(syncState.err?', last problem: '+syncState.err:''):'Not signed in');
+  L.push('','(No place names, addresses or coordinates are included.)');
+  return L.join('\n')}
+function openDiag(){const r=diagReport();ui.dlg='diag';ui.form={};
+  openDlg('<h2>Diagnostic report</h2><p class="muted">A summary of how the app is using Google routes on this device. Copy it and paste it into your chat with Claude. It has no place names, addresses or coordinates.</p>'+
+    '<textarea class="inp mono diag-txt" id="f-diag" readonly>'+esc(r)+'</textarea>'+
+    '<div class="dlg-acts"><button class="btn" data-act="diag-clear">Clear the log</button><span class="spacer"></span><button class="btn" data-act="close">Close</button><button class="btn primary" data-act="diag-copy">Copy report</button></div>')}
 function googleCard(){
   const c=gCfg(),st=GL?'<span class="gst ok">Connected</span>':c&&c.on?'<span class="gst bad">Not loading</span>':c?'<span class="gst">Off</span>':'<span class="gst">Not set up</span>';
   let h='<section class="card set"><div class="card-h"><h2>Google Maps</h2>'+st+'</div>';
@@ -4862,7 +4912,7 @@ function googleCard(){
     '<div class="field"><label for="f-gcid">Clean map ID <small class="muted">(for the Clean map style)</small></label><input class="inp mono" id="f-gcid" value="'+esc(c&&c.cleanMapId||'')+'" placeholder="From a Map ID linked to your clean style" autocomplete="off" spellcheck="false"></div>'+
     '<div class="field"><label for="f-gmid">Map ID <small class="muted">(optional)</small></label><input class="inp mono" id="f-gmid" value="'+esc(c&&c.mapId||'')+'" placeholder="Leave blank to use Google\u2019s demo map ID" autocomplete="off" spellcheck="false"></div>'+
     '<div class="inline"><button class="btn primary" data-act="g-save">'+(c?'Save and reload':'Connect')+'</button>'+(c?(c.on?'<button class="btn" data-act="g-off">Use the built-in map</button>':'<button class="btn" data-act="g-on">Turn Google Maps on</button>'):'')+'</div>'+
-    (c?gUsageHtml():'')+'<p class="muted small-note">'+(c&&c.built?'':'A key you paste here is stored only on this device. ')+'Without a connection, the app switches to the built-in map automatically.</p>';
+    (c?gUsageHtml():'')+'<div class="inline diag-row"><button class="btn small" data-act="diag-open">Diagnostic report</button><small class="muted">Copy a summary to send when routes or maps act strange.</small></div><p class="muted small-note">'+(c&&c.built?'':'A key you paste here is stored only on this device. ')+'Without a connection, the app switches to the built-in map automatically.</p>';
   return h+'</section>'}
 function installCard(){
   let body;
@@ -4928,7 +4978,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291513"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291629"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5327,6 +5377,9 @@ document.addEventListener('click',e=>{
     case 'set-map':SET.map=b.dataset.v;saveSet();renderPage(false);break;
     case 'set-motion':SET.motion=b.dataset.v;saveSet();applyMotion();renderPage(false);break;
     case 'sync-now':syncNow();break;
+    case 'diag-open':openDiag();break;
+    case 'diag-copy':{const t=$('f-diag').value;const done=()=>{gtoast('Report copied. Paste it into your chat with Claude.')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>fallbackCopy(t,done));else fallbackCopy(t,done);break}
+    case 'diag-clear':GLOG=[];try{localStorage.removeItem(GLKEY)}catch(e){}$('f-diag').value=diagReport();gtoast('Route log cleared');break;
     case 'sign-out':signOut();break;
     case 'set-tab':if(ui.setTab!==b.dataset.v){ui.setTab=b.dataset.v;ui.setTabAnim=true;renderPage(false);const pg=$('page');if(pg)pg.scrollTop=0}break;
     case 'set-font':SET.font=SET.font==='thick'?'default':'thick';saveSet();applyFont();renderPage(false);break;
