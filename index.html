@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612021503"></script>
+<script src="config.js?v=202612291105"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -344,6 +344,12 @@ path.rt-transit{stroke:var(--transit)}
 .lg-home{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--fg);color:var(--fg);display:grid;place-items:center}
 .lg-home svg{width:9px;height:9px}
 .dt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dt-grid2[hidden]{display:none}
+.cd-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cd-head label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.cd-mode{flex-wrap:nowrap;gap:4px}.cd-mode button{padding:4px 11px;font-size:12px}
+#f-cdpdates .field{margin:0}
+.err-in{color:var(--danger,#e5484d);font-weight:600}
 .jr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 10px;margin-top:4px}
 .jf{display:grid;gap:4px;min-width:0}
 .jf.w{grid-column:1/-1}
@@ -3591,7 +3597,12 @@ function openCity(c,preset){
     (c?'':'<p class="cc-line" id="f-ccline">In <b id="f-ccshow">'+esc(preset.country||workingCountry()||'no country yet')+'</b> <button type="button" class="linkbtn sm" data-act="cc-change">Change</button></p>')+
     '<div class="field" id="f-ccfield"'+(c?'':' hidden')+'><label for="f-ccountry">Country</label><input class="inp" id="f-ccountry" list="f-clist" value="'+esc(c?c.country||'':(preset.country||workingCountry()))+'"'+(c?'':' data-auto="1"')+' placeholder="e.g. Spain" autocomplete="off"><datalist id="f-clist">'+countriesOf().map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></div>'+
     (c&&!c.ph?(()=>{const sh=sharedAfter(c.id)?1:0,cur=cityDays(c.id).length+sh,max=Math.max(14,cur+7);ui.form.cur=cur;
-      return '<div class="field"><label for="f-cdays2">Days in '+esc(c.name)+'</label><select class="inp" id="f-cdays2">'+Array.from({length:max},(_,i)=>i+1).filter(n=>n>sh).map(n=>'<option value="'+n+'"'+(n===cur?' selected':'')+'>'+n+' day'+(n>1?'s':'')+'</option>').join('')+'</select><div class="modehint" id="f-cdhint">'+cityRangeText(c,cur)+'</div></div>'})():'')+
+      const dm=SET.cityDaysMode==='dates'?'dates':'days',k0=dayIdx(cityDays(c.id)[0].id);ui.form.dm=dm;
+      return '<div class="field"><div class="cd-head"><label for="'+(dm==='dates'?'f-cfrom':'f-cdays2')+'" id="f-cdlab">Days in '+esc(c.name)+'</label><div class="td-seg cd-mode" role="group" aria-label="Set by">'+
+        '<button type="button" data-act="cd-mode" data-v="days" aria-pressed="'+(dm==='days')+'">Days</button><button type="button" data-act="cd-mode" data-v="dates" aria-pressed="'+(dm==='dates')+'">Dates</button></div></div>'+
+        '<div id="f-cdpdays"'+(dm==='days'?'':' hidden')+'><select class="inp" id="f-cdays2">'+Array.from({length:max},(_,i)=>i+1).filter(n=>n>sh).map(n=>'<option value="'+n+'"'+(n===cur?' selected':'')+'>'+n+' day'+(n>1?'s':'')+'</option>').join('')+'</select></div>'+
+        '<div id="f-cdpdates" class="dt-grid2"'+(dm==='dates'?'':' hidden')+'><div class="field"><label for="f-cfrom">From</label><input class="inp" type="date" id="f-cfrom" value="'+isoDay(k0)+'"></div><div class="field"><label for="f-cto">To</label><input class="inp" type="date" id="f-cto" value="'+isoDay(k0+cur-1)+'"></div></div>'+
+        '<div class="modehint" id="f-cdhint">'+(dm==='dates'?cityDatesText(c):cityRangeText(c,cur))+'</div></div>'})():'')+
     (c?'':(()=>{const open=openDays().length,max=Math.max(7,open),def=open?Math.min(open,3):3;ui.form.open=open;
       return '<div class="field"><label for="f-cdays">Days</label><select class="inp" id="f-cdays">'+Array.from({length:max},(_,i)=>i+1).map(n=>'<option value="'+n+'"'+(n===def?' selected':'')+'>'+n+' day'+(n>1?'s':'')+'</option>').join('')+'</select><div class="modehint">'+
         '<span id="f-cdnew">'+addDaysHint(open,def)+'</span></div></div>'+
@@ -3600,6 +3611,30 @@ function openCity(c,preset){
     '<p class="err" id="f-err" hidden></p>'+
     '<div class="dlg-acts">'+(c?'<button class="btn danger" data-act="delete-city">Delete</button>':'')+'<span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save-city">'+(c?'Save':'Add city')+'</button></div>');
 }
+function isoDay(i){const d=dayDate(i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function idxOfIso(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return NaN;return Math.round((new Date(v+'T12:00:00')-new Date(S.trip.start+'T12:00:00'))/864e5)}
+// Read the From/To pickers in the Edit city dialog: what the range means for this city and its neighbours
+function cityDatesPlan(c){
+  const ds=cityDays(c.id),sh=sharedAfter(c.id)?1:0,k0=dayIdx(ds[0].id),s=idxOfIso($('f-cfrom').value),e=idxOfIso($('f-cto').value);
+  if(isNaN(s)||isNaN(e))return {err:'Pick both dates.'};
+  const n=e-s+1;if(n<1)return {err:'The end date is before the start date.'};
+  if(n<=sh)return {err:'Keep at least one day here besides the shared travel day.'};
+  if(n>120)return {err:'That range is longer than 120 days.'};
+  const delta=k0-s;let prev=null,prevLen=0;
+  if(delta&&k0>0){prev=S.cities.find(x=>x.id===S.days[k0-1].city);prevLen=prev?cityDays(prev.id).length:0;
+    if(prev&&prevLen-delta<1)return {err:'That start date leaves no days in '+prev.name+'.'}}
+  return {s,e,n,sh,k0,delta,prev,prevLen}}
+function cityDatesText(c){
+  const f=d=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  if(!$('f-cfrom')){const ds=cityDays(c.id),k0=dayIdx(ds[0].id),cur=ds.length+(sharedAfter(c.id)?1:0);return '<b>'+cur+' day'+(cur>1?'s':'')+'</b>'}
+  const P=cityDatesPlan(c);if(P.err)return '<span class="err-in">'+P.err+'</span>';
+  let h='<b>'+P.n+' day'+(P.n>1?'s':'')+'</b>';
+  if(P.delta){const d=Math.abs(P.delta),dd=d+' day'+(d>1?'s':'');
+    h+='<br>'+(P.k0===0?'The trip now starts '+f(dayDate(P.s))+'.':
+      P.prev?esc(P.prev.name)+(P.delta>0?' gets '+dd+' shorter ('+(P.prevLen-P.delta)+' left).':' gets '+dd+' longer.'):'')}
+  const cur=cityDays(c.id).length+P.sh,later=P.e-(P.k0+cur-1),nxt=S.days[P.k0+cur];
+  if(later&&nxt&&!(S.cities.find(x=>x.id===nxt.city)||{}).ph)h+='<br>Later cities move '+Math.abs(later)+' day'+(Math.abs(later)>1?'s':'')+' '+(later>0?'later':'earlier')+'.'
+  return h}
 function cityRangeText(c,n){
   const ds=cityDays(c.id);if(!ds.length)return '';const sh=sharedAfter(c.id)?1:0,k0=dayIdx(ds[0].id),cur=ds.length+sh,f=d=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   let h='<b>'+f(dayDate(k0))+(n>1?' to '+f(dayDate(k0+n-1)):'')+'</b>';
@@ -3634,7 +3669,10 @@ function saveCity(){
   if(!name){$('f-err').textContent='Give the city a name.';$('f-err').hidden=false;return}
   let c=S.cities.find(x=>x.id===ui.form.id);const country=$('f-ccountry').value.trim()||guessCountry(name);
   if(c){if(c.name!==name){const k=cityCoord(name);if(k){c.lat=k.lat;c.lng=k.lng}}c.name=name;c.country=country;delete c.ph;
-    const nd=$('f-cdays2');if(nd)setCityDays(c,+nd.value-(sharedAfter(c.id)?1:0))}
+    if(ui.form.dm==='dates'&&$('f-cfrom')){const P=cityDatesPlan(c);if(P.err){$('f-err').textContent=P.err;$('f-err').hidden=false;return}
+      if(P.delta){if(P.k0===0){S.trip.start=isoDay(P.s)}else if(P.prev)setCityDays(P.prev,P.prevLen-P.delta)}
+      setCityDays(c,P.n-P.sh)}
+    else{const nd=$('f-cdays2');if(nd)setCityDays(c,+nd.value-(sharedAfter(c.id)?1:0))}}
   else{const k=ui.form.lat!=null?{lat:ui.form.lat,lng:ui.form.lng}:cityCoord(name);c={id:uid('c'),name,country,lat:k?k.lat:null,lng:k?k.lng:null};let n=+$('f-cdays').value||1;
     const ph=S.cities.find(x=>x.ph);
     if(ph){const open=S.days.filter(d=>d.city===ph.id),take=open.slice(0,n);S.cities.splice(S.cities.indexOf(ph),0,c);take.forEach(d=>{d.city=c.id});n-=take.length;
@@ -3915,6 +3953,14 @@ document.addEventListener('click',e=>{
     case 'srch-more':{if(!ui.srch)break;ui.srch.more=true;renderSearch();break}
     case 'srch-map':searchFallback('map');break;
     case 'srch-manual':searchFallback('manual');break;
+    case 'cd-mode':{const c=S.cities.find(x=>x.id===ui.form.id),v=b.dataset.v;if(!c||ui.form.dm===v)break;
+      const k0=dayIdx(cityDays(c.id)[0].id),sel=$('f-cdays2');
+      if(v==='dates'){$('f-cfrom').value=isoDay(k0);$('f-cto').value=isoDay(k0+(+sel.value)-1)}
+      else{const P=cityDatesPlan(c);if(!P.err&&!P.delta){if(![...sel.options].some(o=>+o.value===P.n))sel.add(new Option(P.n+' days',P.n));sel.value=P.n}}
+      ui.form.dm=v;SET.cityDaysMode=v;saveSet();$('f-err').hidden=true;
+      $('f-cdpdays').hidden=v!=='days';$('f-cdpdates').hidden=v!=='dates';$('f-cdlab').htmlFor=v==='dates'?'f-cfrom':'f-cdays2';
+      document.querySelectorAll('.cd-mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
+      $('f-cdhint').innerHTML=v==='dates'?cityDatesText(c):cityRangeText(c,+sel.value);break}
     case 'cc-change':{const f=$('f-ccfield'),l=$('f-ccline');if(f){f.hidden=false;$('f-ccountry').focus();$('f-ccountry').select()}if(l)l.hidden=true;break}
     case 'edit-city':{const c=S.cities.find(x=>x.id===b.dataset.city);if(c)openCity(c);break}
     case 'save-city':saveCity();break;
@@ -4753,7 +4799,7 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612021503"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291105"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
@@ -4978,6 +5024,7 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.sopt&&ui.dlg==='share'){ui.form[t.dataset.sopt]=t.checked;ui.form.url=null;const f=$('f-slink');if(f)f.value='Making link\u2026';makeShareLink();return}
   if(t.id==='pin-other-c'||t.id==='pin-icon-c'){pinCfg();SET[t.id==='pin-other-c'?'pinOther':'pinIcon']=t.value.toUpperCase();saveSet();applyPins();renderPage(false);return}
   if(t.id==='f-cdays'&&ui.dlg==='city'){const h=$('f-cdnew');if(h)h.innerHTML=addDaysHint(ui.form.open||0,+t.value);return}
+  if((t.id==='f-cfrom'||t.id==='f-cto')&&ui.dlg==='city'){const c=S.cities.find(x=>x.id===ui.form.id);if(c){$('f-err').hidden=true;$('f-cdhint').innerHTML=cityDatesText(c)}return}
   if(t.id==='f-cdays2'&&ui.dlg==='city'){const c=S.cities.find(x=>x.id===ui.form.id);if(c)$('f-cdhint').innerHTML=cityRangeText(c,+t.value);return}
   if(t.id==='f-att'){const T=STORE.trips[t.value],l=STORE.library.find(x=>x.id===ui.form.id);if(T&&l){$('f-atd').innerHTML=tripDayOptions(T,bestDay(T,l));atHint()}return}
   if(t.id==='f-atd'){atHint();return}
