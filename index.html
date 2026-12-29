@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291212"></script>
+<script src="config.js?v=202612291234"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1038,6 +1038,14 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .srow.col textarea{min-height:80px;font-family:var(--f-mono);font-size:12px}
 .settabs{position:sticky;top:10px;z-index:3;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);gap:4px;padding:4px;margin:-4px 0 2px;background:var(--surface-2);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;scrollbar-width:none}
 .settabs::-webkit-scrollbar{display:none}
+.acct-who{display:flex;align-items:center;gap:12px;margin:4px 0 6px}.acct-who img,.acct-av{width:42px;height:42px;border-radius:50%;flex:none;object-fit:cover}
+.acct-av{display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;font-size:18px}
+.acct-who b{display:block}.acct-who small{color:var(--muted);font-size:13px}
+.sync-st{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:2px 0 8px}
+.sy-dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}.sy-dot.ok{background:#16A34A}.sy-dot.bad{background:#DC2626}.sy-dot.off{background:#9CA3AF}
+.sy-dot.busy{background:var(--accent);animation:syPulse 1s ease-in-out infinite}
+@keyframes syPulse{50%{opacity:.35}}
+.gsi-btn{min-height:44px;margin:6px 0 4px}
 @media (max-width:640px){.settabs{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);grid-auto-columns:auto;overflow:visible;top:6px}.settab{height:36px}}
 .settabs .pill{background:var(--surface);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .settab{position:relative;z-index:1;border:0;background:none;height:38px;border-radius:10px;padding:0 10px;font:600 13.5px/1 var(--f-body);color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .18s ease}
@@ -1508,6 +1516,7 @@ function initStore(){
   Object.values(STORE.trips).forEach(t=>{linkTags(t);migrateLoose(t)});
 }
 function sampleExtras(t){
+  t.demo=true;
   t.budget=5000;
   t.expenses=[
     {id:'e1',title:'Flights to Lisbon',cat:'transport',day:'before',amount:840,paid:true},
@@ -1695,7 +1704,7 @@ function demoJapan(){
     jr:{kind:'flight',carrier:'Air Canada',num:'AC 4',from:'HND, Tokyo Haneda',to:'YVR, Vancouver',dep:'18:55',depDate:iso(19),arr:'11:25',arrDate:iso(19),board:'18:15',t1:'3',t2:'112',seat:'32A, 32C',bags:'2 checked bags each',code:'K7QXPL'}});
   // order within each day
   days.forEach(d=>{let o=0;pl.filter(p=>p.day===d.id&&p.main).forEach(p=>{p.order=++o})});
-  const t={id:'trip-demo-japan',trip:{name:'Japan in Spring (demo)',start:'2027-04-01'},
+  const t={id:'trip-demo-japan',demo:true,trip:{name:'Japan in Spring (demo)',start:'2027-04-01'},
     cities:[{id:'jc1',name:'Tokyo',country:'Japan',lat:35.6762,lng:139.6503},{id:'jc2',name:'Hakone',country:'Japan',lat:35.2324,lng:139.1069},
       {id:'jc3',name:'Kyoto',country:'Japan',lat:35.0116,lng:135.7681},{id:'jc4',name:'Osaka',country:'Japan',lat:34.6937,lng:135.5023},
       {id:'jc5',name:'Hiroshima',country:'Japan',lat:34.3853,lng:132.4553},{id:'jc6',name:'Tokyo',country:'Japan',lat:35.6762,lng:139.6503}],
@@ -1793,7 +1802,7 @@ initStore();
 if(!STORE.demoJp){STORE.demoJp=1;try{if(!STORE.trips['trip-demo-japan']){const t=normalize(demoJapan());STORE.trips[t.id]=t}}catch(e){}try{localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}}
 let S=STORE.trips[STORE.current]||STORE.trips[Object.keys(STORE.trips)[0]];
 normalize(S);
-function save(){try{STORE.trips[S.id]=S;STORE.current=S.id;localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}}
+function save(){try{STORE.trips[S.id]=S;STORE.current=S.id;localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}try{syncSoon()}catch(e){}}
 const ui={ctrOpen:new Set(),open:null,tab:SET.panelTab==='sum'?'sum':'plan',placing:false,dlg:null,form:null,armed:null,anim:{tab:true,detail:null},pills:{},prevPins:new Set(),prevLegs:new Set(),dlgSeq:0};
 const sysReduced=(()=>{try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
 let reduced=sysReduced||SET.motion==='reduce';
@@ -4432,6 +4441,7 @@ function renderPage(anim){
     n.style.transition='width .5s '+EASE+',left .5s '+EASE;n.style.width='';if(o.abs)n.style.left=''})}
   if(aid&&!anim){const n=$(aid);if(n&&n.focus){n.focus({preventScroll:true});if(n.setSelectionRange&&typeof n.value==='string'){try{const L=n.value.length;n.setSelectionRange(L,L)}catch(e){}}}}
   {const tb=el.querySelector('.settabs');if(tb)pill(tb,'[aria-selected="true"]','settabs')}
+  if(el.querySelector('#gsi-btn'))gsiButton();
 }
 
 function libTrips(id){const out=[];Object.values(STORE.trips).forEach(T=>{const ps=T.places.filter(p=>p.libRef===id);if(ps.length)out.push({T,p:ps[0]})});return out}
@@ -4811,7 +4821,7 @@ function pgSettings(){
   const row=(label,hint,ctrl)=>'<div class="srow"><div class="slab"><span>'+label+'</span>'+(hint?'<small>'+hint+'</small>':'')+'</div>'+ctrl+'</div>';
   const ids=Object.keys(STORE.trips),kb=Math.max(1,Math.round(((()=>{try{return (localStorage.getItem(TKEY)||'').length}catch(e){return 0}})())/1024));
   let h=pageHead('Settings','These apply to the whole app. Each trip has its own settings too.','<button class="btn" data-act="trip-settings">'+ico('<path d="M5.5 3h6.5l3.5 3.5v9A1.5 1.5 0 0 1 14 17H5.5A1.5 1.5 0 0 1 4 15.5v-11A1.5 1.5 0 0 1 5.5 3z"/>')+'Settings for '+esc(S.trip.name)+'</button>','Waypoint');
-  const panes=[['look','Appearance'],['general','General'],['maps','Maps'],['tags','Tags'],['data','Data'],['about','About']];
+  const panes=[['look','Appearance'],['general','General'],['maps','Maps'],['tags','Tags'],['data','Account'],['about','About']];
   const tab=panes.some(x=>x[0]===ui.setTab)?ui.setTab:'look';
   h+='<div class="settabs" role="tablist" aria-label="Settings sections">'+panes.map(([k,l])=>'<button class="settab" role="tab" data-act="set-tab" data-v="'+k+'" aria-selected="'+(tab===k)+'">'+l+'</button>').join('')+'</div>';
   const H=h;h='';
@@ -4844,6 +4854,7 @@ function pgSettings(){
   h+='<section class="card set"><div class="card-h"><h2>Tags</h2><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
     '<div class="tagset">'+TAGS.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-ico">'+esc(t.icon)+'</span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
   cut('tags');
+  h+=accountCard();
   h+='<section class="card set"><div class="card-h"><h2>Backup and restore</h2></div><p class="muted">Everything is saved in this browser only ('+ids.length+' trip'+(ids.length===1?'':'s')+', about '+kb+' KB). Copy a backup to keep it safe or move it to another device, then paste it below on that device.</p>'+
     '<div class="srow col"><div class="slab"><span>Back up all trips</span></div><div class="inline"><button class="btn" data-act="backup-all">Copy backup</button></div></div>'+
     '<div class="srow col"><div class="slab"><label for="imp-txt">Restore or import</label><small>Paste a full backup or a single trip. Trips are added alongside the ones you have.</small></div><textarea class="inp" id="imp-txt" placeholder="Paste here"></textarea><div class="inline"><button class="btn" data-act="import-trip">Import</button></div><p class="err" id="imp-err" hidden></p></div>'+
@@ -4858,7 +4869,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291212"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291234"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5019,7 +5030,122 @@ function saveNewTrip(){
   gtoast('Created '+name);
   setTimeout(()=>{if(S.id===t.id&&!ui.dlg)openSearch('city',{})},450);
 }
-// Turn a shared itinerary (the read-only link's data) into a trip of your own
+/* ---------- Sign in with Google, and sync across devices ----------
+   Google proves who you are; your Cloudflare server keeps each trip, your Saved places and your tags
+   under your Google account. Everything still works offline: this device keeps its own copy and syncs
+   when it can. Each trip syncs on its own, and the newest edit wins. If two devices changed the same
+   trip before syncing, the older edit is kept as a copy instead of being thrown away. */
+const GCID=window.WP_GCID||'';
+const AKEY='waypoint-auth',MKEY='waypoint-sync';
+let AUTH=null;try{AUTH=JSON.parse(localStorage.getItem(AKEY)||'null')}catch(e){}
+let SYNC={since:0,h:{},pend:0,at:0};try{SYNC=Object.assign(SYNC,JSON.parse(localStorage.getItem(MKEY)||'{}'))}catch(e){}
+const syncState={busy:false,again:false,timer:null,status:'',err:''};
+function saveSync(){try{localStorage.setItem(MKEY,JSON.stringify(SYNC))}catch(e){}}
+function saveAuth(){try{AUTH?localStorage.setItem(AKEY,JSON.stringify(AUTH)):localStorage.removeItem(AKEY)}catch(e){}}
+function fnv(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+str.length}
+function tripForSync(t){const o=Object.assign({},t);delete o.view;delete o.tags;return o}
+function localItems(){const m={};Object.values(STORE.trips).forEach(t=>{if(/^[A-Za-z0-9_-]{1,70}$/.test(t.id))m['t:'+t.id]=JSON.stringify(tripForSync(t))});
+  m.lib=JSON.stringify(STORE.library||[]);m.tags=JSON.stringify(TAGS||[]);return m}
+const canSync=()=>!!(AUTH&&AUTH.token&&SHARE_API);
+function syncSoon(ms){if(!canSync())return;SYNC.pend=SYNC.pend||Date.now();clearTimeout(syncState.timer);syncState.timer=setTimeout(()=>syncNow(),ms==null?4000:ms)}
+async function syncApi(path,body){const r=await fetch(SHARE_API.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+AUTH.token},body:JSON.stringify(body)});
+  if(r.status===401){const e=new Error('signed out');e.auth=true;throw e}if(!r.ok)throw new Error('server '+r.status);return r.json()}
+function setSync(st,err){syncState.status=st;syncState.err=err||'';const el=document.getElementById('sync-st');if(el)el.innerHTML=syncLine()}
+function syncLine(){if(syncState.status==='busy')return '<span class="sy-dot busy"></span>Syncing\u2026';
+  if(syncState.status==='error')return '<span class="sy-dot bad"></span>'+esc(syncState.err||'Couldn\u2019t sync. It\u2019ll try again soon.');
+  if(!navigator.onLine)return '<span class="sy-dot off"></span>Offline. Changes sync when you\u2019re back online.';
+  return SYNC.at?'<span class="sy-dot ok"></span>Synced '+agoText(SYNC.at):'<span class="sy-dot"></span>Not synced yet'}
+function agoText(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':fmt(new Date(t),{month:'short',day:'numeric'})}
+// Put one item from the server into this device
+function applyItem(it,ctx){
+  const k=it.k;
+  if(k==='lib'||k==='tags'){let v;try{v=JSON.parse(it.data||'[]')}catch(e){return}if(!Array.isArray(v))return;
+    if(ctx.first){const mine=k==='lib'?STORE.library:TAGS,seen=new Set(v.map(x=>x&&x.id));mine.forEach(x=>{if(x&&!seen.has(x.id))v.push(x)})}
+    if(k==='lib')STORE.library=v;else TAGS.splice(0,TAGS.length,...v);ctx.changed=true;return}
+  if(k.slice(0,2)!=='t:')return;const id=k.slice(2),mine=STORE.trips[id];
+  if(it.del){if(mine){delete STORE.trips[id];ctx.changed=true;if(S&&S.id===id)ctx.lostCurrent=true}return}
+  let t;try{t=JSON.parse(it.data)}catch(e){return}if(!t||!Array.isArray(t.days))return;
+  t.id=id;t.tags=TAGS;t.view=mine&&mine.view||t.view;normalize(t);STORE.trips[id]=t;ctx.changed=true;if(S&&S.id===id)ctx.reloadCurrent=true}
+// A local trip that lost to a newer edit on another device is kept as a copy
+function keepCopy(id){const t=STORE.trips[id];if(!t)return;const c=JSON.parse(JSON.stringify(t));c.id=uid('trip');c.trip.name=t.trip.name+' (copy from this device)';delete c.demo;normalize(c);STORE.trips[c.id]=c;return c}
+async function syncNow(){
+  if(!canSync())return;if(syncState.busy){syncState.again=true;return}
+  if(!navigator.onLine){setSync('');return}
+  syncState.busy=true;setSync('busy');
+  try{
+    try{STORE.trips[S.id]=S;STORE.current=S.id;localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}
+    const ctx={first:!SYNC.since,changed:false};
+    // first time on this device: take what the account has, then add this device's trips to it
+    if(ctx.first){const r=await syncApi('/sync',{since:0,push:[]});
+      const hasTrips=r.items.some(x=>x.k.slice(0,2)==='t:'&&!x.del);
+      r.items.forEach(it=>{const mine=it.k.slice(0,2)==='t:'&&STORE.trips[it.k.slice(2)];if(mine&&!it.del&&JSON.stringify(tripForSync(mine))!==it.data&&!mine.demo)keepCopy(mine.id);applyItem(it,ctx)});
+      // the sample trips on a new device aren't needed once the account has real trips
+      if(hasTrips)Object.values(STORE.trips).forEach(t=>{if(t.demo&&!r.items.some(x=>x.k==='t:'+t.id)){delete STORE.trips[t.id];ctx.changed=true;if(S&&S.id===t.id)ctx.lostCurrent=true}});
+      const after=localItems();r.items.forEach(it=>{if(it.k in after)SYNC.h[it.k]=fnv(after[it.k]);else if(it.del)SYNC.h[it.k]='del'});
+      SYNC.since=r.since}
+    const loc=localItems(),push=[],u=SYNC.pend||Date.now();
+    Object.keys(loc).forEach(k=>{const h=SYNC.h[k];if(h==='skip')return;if(h!==fnv(loc[k]))push.push({k,data:loc[k],u})});
+    Object.keys(SYNC.h).forEach(k=>{if(!(k in loc)&&SYNC.h[k]!=='del'&&SYNC.h[k]!=='skip')push.push({k,del:1,u})});
+    SYNC.pend=0;
+    const r=await syncApi('/sync',{since:SYNC.since,push});
+    const sent={};push.forEach(x=>{sent[x.k]=x});
+    r.items.forEach(it=>{const mine=sent[it.k];
+      if(mine&&(mine.del?it.del:it.data===mine.data))return;                 // the server took ours
+      if(mine&&!mine.del&&it.k.slice(0,2)==='t:'&&STORE.trips[it.k.slice(2)])keepCopy(it.k.slice(2)); // ours lost: keep it as a copy
+      if(!mine){const cur=localItems()[it.k];if(cur!=null&&SYNC.h[it.k]!==fnv(cur)&&it.k.slice(0,2)==='t:'&&!it.del&&cur!==it.data)keepCopy(it.k.slice(2))}
+      applyItem(it,ctx)});
+    const after=localItems();
+    Object.keys(after).forEach(k=>{if(SYNC.h[k]!=='skip'&&(sent[k]||r.items.some(x=>x.k===k)))SYNC.h[k]=fnv(after[k])});
+    Object.keys(SYNC.h).forEach(k=>{if(!(k in after)&&SYNC.h[k]!=='skip')SYNC.h[k]='del'});
+    (r.skipped||[]).forEach(k=>{delete SYNC.h[k]});
+    SYNC.since=r.since;SYNC.at=Date.now();saveSync();
+    if(ctx.changed){
+      if(!Object.keys(STORE.trips).length){const t=normalize(sampleExtras(sample()));STORE.trips[t.id]=t}
+      if(ctx.lostCurrent||!STORE.trips[S.id]){S=STORE.trips[STORE.current]||Object.values(STORE.trips)[0]}else S=STORE.trips[S.id];
+      STORE.current=S.id;try{localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}
+      if(!ui.dlg){renderAll();if(SET.view!=='plan')renderPage(false)}else ui.syncRedraw=true}
+    setSync('ok');
+    if(push.length===0&&Object.keys(localItems()).some(k=>SYNC.h[k]!=='skip'&&SYNC.h[k]!==fnv(localItems()[k])))syncSoon(1500);
+    else if(ctx.changed&&Object.keys(after).some(k=>!(k in SYNC.h)))syncSoon(1500);
+  }catch(e){
+    if(e.auth){AUTH=null;saveAuth();setSync('error','You\u2019ve been signed out. Sign in again to keep syncing.');if(SET.view==='settings'&&!ui.dlg)renderPage(false)}
+    else setSync('error','Couldn\u2019t reach the sync server. It\u2019ll try again soon.')}
+  finally{syncState.busy=false;if(syncState.again){syncState.again=false;syncSoon(1500)}}}
+// Google's own sign-in button
+let GSI_LOADING=null;
+function gsiLoad(){if(window.google&&google.accounts&&google.accounts.id)return Promise.resolve();if(GSI_LOADING)return GSI_LOADING;
+  GSI_LOADING=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=()=>{GSI_LOADING=null;no()};document.head.appendChild(sc)});return GSI_LOADING}
+function gsiButton(){const box=document.getElementById('gsi-btn');if(!box||!GCID)return;
+  gsiLoad().then(()=>{if(!document.body.contains(box))return;
+    if(!gsiButton.ready){google.accounts.id.initialize({client_id:GCID,callback:onGoogleCredential,ux_mode:'popup',auto_select:false,itp_support:true,use_fedcm_for_button:true});gsiButton.ready=true}
+    const dark=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);
+    box.innerHTML='';google.accounts.id.renderButton(box,{type:'standard',theme:dark?'filled_black':'outline',size:'large',shape:'pill',text:'signin_with',logo_alignment:'left',width:260})})
+  .catch(()=>{box.innerHTML='<p class="muted small-note">Google sign-in couldn\u2019t load. Check your connection and try again.</p>'})}
+async function onGoogleCredential(resp){
+  try{const r=await fetch(SHARE_API.replace(/\/$/,'')+'/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:resp&&resp.credential})});
+    const j=await r.json();if(!r.ok||!j.token)throw 0;
+    AUTH={token:j.token,user:j.user};saveAuth();SYNC={since:0,h:{},pend:0,at:0};saveSync();
+    gtoast('Signed in as '+(j.user.name||j.user.email)+'. Syncing your trips\u2026');if(SET.view==='settings'&&!ui.dlg)renderPage(false);syncNow()}
+  catch(e){gtoast('Sign-in didn\u2019t work. Try again in a moment.')}}
+function signOut(){AUTH=null;saveAuth();SYNC={since:0,h:{},pend:0,at:0};saveSync();try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()}catch(e){}
+  gtoast('Signed out. Your trips stay on this device.');renderPage(false)}
+function accountCard(){
+  const on=canSync(),u=AUTH&&AUTH.user||{};
+  let h='<section class="card set acct"><div class="card-h"><h2>Sign in and sync</h2>'+(on?'<span class="gst ok">Signed in</span>':'')+'</div>';
+  if(on){h+='<div class="acct-who">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="" referrerpolicy="no-referrer">':'<span class="acct-av">'+esc((u.name||u.email||'?').slice(0,1).toUpperCase())+'</span>')+
+      '<div><b>'+esc(u.name||'Your account')+'</b><small>'+esc(u.email||'')+'</small></div></div>'+
+      '<p class="sync-st" id="sync-st" aria-live="polite">'+syncLine()+'</p>'+
+      '<p class="muted">Your trips, Saved places and tags sync to every device where you sign in with this Google account. Settings like theme and fonts stay per device.</p>'+
+      '<div class="inline"><button class="btn" data-act="sync-now">Sync now</button><button class="btn" data-act="sign-out">Sign out</button></div>'}
+  else if(!GCID||!SHARE_API)h+='<p class="muted">Sign-in isn\u2019t set up in this copy of the app.</p>';
+  else if(!/\.github\.io$/.test(location.hostname))h+='<p class="muted">Sign in from your installed app or <b>kellyhunter54-dev.github.io/Travelapp</b> to sync your trips. Google sign-in only works there.</p>';
+  else h+='<p class="muted">Sign in with Google to keep your trips on all your devices. No new password: Google confirms it\u2019s you, and Waypoint only sees your name and email.</p><div id="gsi-btn" class="gsi-btn"></div>'+
+      '<p class="muted small-note">The trips already on this device are added to your account the first time you sign in.</p>';
+  return h+'</section>'}
+window.addEventListener('online',()=>syncSoon(500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncSoon(800)});
+setInterval(()=>{if(document.visibilityState==='visible')syncSoon(0)},120000);
+setTimeout(()=>syncSoon(0),1500);
 function tripFromShare(T){
   if(!T||!Array.isArray(T.d)||!T.d.length||!Array.isArray(T.c))throw 0;
   const cities=T.c.map(c=>c&&c[0]?{id:uid('c'),name:String(c[0]).slice(0,80),country:String(c[1]||'').slice(0,60)}:{id:uid('c'),name:'No city yet',country:'',ph:true});
@@ -5121,6 +5247,8 @@ document.addEventListener('click',e=>{
     case 'set-clock':SET.clock=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-map':SET.map=b.dataset.v;saveSet();renderPage(false);break;
     case 'set-motion':SET.motion=b.dataset.v;saveSet();applyMotion();renderPage(false);break;
+    case 'sync-now':syncNow();break;
+    case 'sign-out':signOut();break;
     case 'set-tab':if(ui.setTab!==b.dataset.v){ui.setTab=b.dataset.v;ui.setTabAnim=true;renderPage(false);const pg=$('page');if(pg)pg.scrollTop=0}break;
     case 'set-font':SET.font=SET.font==='thick'?'default':'thick';saveSet();applyFont();renderPage(false);break;
     case 'set-fontall':SET.fontAll=!SET.fontAll;saveSet();applyFont();renderPage(false);break;
@@ -5329,7 +5457,7 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
 /* Starts the app. With a Google Maps key saved in Settings, Google Maps loads first; if it can't (offline, bad key), the built-in map is used. */
 (function(){
   // a shared itinerary link opens the read-only overview instead of the app
-  var built=window.WAYPOINT_CONFIG||{};window.WP_SHARE_API=built.shareApi||'';
+  var built=window.WAYPOINT_CONFIG||{};window.WP_SHARE_API=built.shareApi||'';window.WP_GCID=built.googleClientId||'';
   if(/^#v=[zj]|^#s=[A-Za-z0-9]{4,16}$/.test(location.hash)){var v=document.createElement('script');v.textContent=document.getElementById('share-js').textContent;document.body.appendChild(v);return}
   var started=false,run=function(){if(started)return;started=true;var s=document.createElement('script');s.textContent=document.getElementById('app-js').textContent;document.body.appendChild(s)};
   var cfg=null;try{cfg=JSON.parse(localStorage.getItem('waypoint-google')||'null')}catch(e){}

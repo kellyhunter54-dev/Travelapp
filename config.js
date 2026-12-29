@@ -5,5 +5,6 @@ window.WAYPOINT_CONFIG = {
   googleKey: 'AIzaSyCKeL_02RdtRukX4hdA8H0q4FGnzeuhGlc',
   googleMapId: '',
   googleCleanMapId: 'd0019681482ff5d7382ba464',
-  shareApi: 'https://waypoint-share.kellyhunter54.workers.dev'
+  shareApi: 'https://waypoint-share.kellyhunter54.workers.dev',
+  googleClientId: '335068846171-79ifddd26vlor7b9clmgkmjl8dnfo9ts.apps.googleusercontent.com'
 };
