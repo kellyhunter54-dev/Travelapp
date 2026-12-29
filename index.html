@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291146"></script>
+<script src="config.js?v=202612291156"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -682,7 +682,7 @@ textarea.inp{min-height:70px;resize:vertical}
 }
 /* ---------- Motion ---------- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
-.tabs,.seg:not(.basesw){position:relative}
+.tabs,.settabs,.seg:not(.basesw){position:relative}
 .tab,.seg button{position:relative;z-index:1}
 .pill{position:absolute;left:0;z-index:0;pointer-events:none;border-radius:8px;transition:transform .38s var(--ease),width .38s var(--ease)}
 .tabs .pill{background:var(--accent-soft)}
@@ -1027,6 +1027,31 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .srow.col{flex-direction:column;align-items:stretch;gap:8px}
 .srow.col .inp{max-width:none}
 .srow.col textarea{min-height:80px;font-family:var(--f-mono);font-size:12px}
+.settabs{position:sticky;top:10px;z-index:3;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);gap:4px;padding:4px;margin:-4px 0 2px;background:var(--surface-2);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;scrollbar-width:none}
+.settabs::-webkit-scrollbar{display:none}
+@media (max-width:640px){.settabs{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);grid-auto-columns:auto;overflow:visible;top:6px}.settab{height:36px}}
+.settabs .pill{background:var(--surface);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.settab{position:relative;z-index:1;border:0;background:none;height:38px;border-radius:10px;padding:0 10px;font:600 13.5px/1 var(--f-body);color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .18s ease}
+.settab[aria-selected="true"]{color:var(--fg)}
+.settab:hover{color:var(--fg)}
+.setpane{display:grid;gap:18px}
+.setpane.pane-in>*{animation:paneIn .28s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--k,0) * 40ms)}
+.setpane.pane-in>*:nth-child(2){--k:1}.setpane.pane-in>*:nth-child(3){--k:2}
+@keyframes paneIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.no-motion .setpane.pane-in>*{animation:none}
+@media (prefers-reduced-motion:reduce){.setpane.pane-in>*{animation:none}}
+.toggle.swonly{border:0;background:none;padding:4px;flex:none}
+.toggle.swonly .sw2{width:42px;height:24px;border-radius:12px}
+.toggle.swonly .sw2::after{top:3px;left:3px;width:18px;height:18px}
+.toggle.swonly[aria-pressed="true"] .sw2::after{transform:translateX(18px)}
+.thick-name{font-family:"THICCCBOI",var(--f-display);font-weight:800;letter-spacing:.01em}
+@font-face{font-family:"THICCCBOI";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/thicccboi-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"THICCCBOI";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/thicccboi-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"THICCCBOI";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/thicccboi-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"THICCCBOI";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/thicccboi-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"THICCCBOI";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/thicccboi-latin-800-normal.woff2) format("woff2")}
+html.f-thick{--f-display:"THICCCBOI","Figtree",system-ui,sans-serif}
+html.f-thick-all{--f-body:"THICCCBOI","Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
 .sseg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--surface-2);border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
 .sseg button{border:0;background:none;border-radius:7px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
 .sseg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -4397,6 +4422,7 @@ function renderPage(anim){
     n.style.transition='none';n.style.width=o.w+'px';if(o.abs)n.style.left=o.l+'px';void n.offsetWidth;
     n.style.transition='width .5s '+EASE+',left .5s '+EASE;n.style.width='';if(o.abs)n.style.left=''})}
   if(aid&&!anim){const n=$(aid);if(n&&n.focus){n.focus({preventScroll:true});if(n.setSelectionRange&&typeof n.value==='string'){try{const L=n.value.length;n.setSelectionRange(L,L)}catch(e){}}}}
+  {const tb=el.querySelector('.settabs');if(tb)pill(tb,'[aria-selected="true"]','settabs')}
 }
 
 function libTrips(id){const out=[];Object.values(STORE.trips).forEach(T=>{const ps=T.places.filter(p=>p.libRef===id);if(ps.length)out.push({T,p:ps[0]})});return out}
@@ -4770,14 +4796,20 @@ function installCard(){
 }
 function pgSettings(){
   const seg=(act,cur,opts)=>'<div class="sseg">'+opts.map(([v,l])=>'<button data-act="'+act+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+l+'</button>').join('')+'</div>';
+  const sw=(act,on)=>'<button class="toggle swonly" data-act="'+act+'" aria-pressed="'+on+'" aria-label="'+(on?'On':'Off')+'"><span class="sw2"></span></button>';
   const row=(label,hint,ctrl)=>'<div class="srow"><div class="slab"><span>'+label+'</span>'+(hint?'<small>'+hint+'</small>':'')+'</div>'+ctrl+'</div>';
   const ids=Object.keys(STORE.trips),kb=Math.max(1,Math.round(((()=>{try{return (localStorage.getItem(TKEY)||'').length}catch(e){return 0}})())/1024));
   let h=pageHead('Settings','These apply to the whole app. Each trip has its own settings too.','<button class="btn" data-act="trip-settings">'+ico('<path d="M5.5 3h6.5l3.5 3.5v9A1.5 1.5 0 0 1 14 17H5.5A1.5 1.5 0 0 1 4 15.5v-11A1.5 1.5 0 0 1 5.5 3z"/>')+'Settings for '+esc(S.trip.name)+'</button>','Waypoint');
-  h+=installCard();
-  h+=googleCard();
+  const panes=[['look','Appearance'],['general','General'],['maps','Maps'],['tags','Tags'],['data','Data'],['about','About']];
+  const tab=panes.some(x=>x[0]===ui.setTab)?ui.setTab:'look';
+  h+='<div class="settabs" role="tablist" aria-label="Settings sections">'+panes.map(([k,l])=>'<button class="settab" role="tab" data-act="set-tab" data-v="'+k+'" aria-selected="'+(tab===k)+'">'+l+'</button>').join('')+'</div>';
+  const H=h;h='';
+  const pane={};const cut=k=>{pane[k]=(pane[k]||'')+h;h=''};
   h+='<section class="card set"><div class="card-h"><h2>Appearance</h2></div>'+
     row('Theme','',seg('set-theme',SET.theme,[['system','System'],['light','Light'],['dark','Dark']]))+
-    row('Motion','Turn off animations if they feel too busy',seg('set-motion',SET.motion,[['system','Full'],['reduce','Reduced']]))+'</section>';
+    row('Motion','Turn off animations if they feel too busy',seg('set-motion',SET.motion,[['system','Full'],['reduce','Reduced']]))+
+    row('<span class="thick-name">THICCCBOI</span> font','Use the bold, round THICCCBOI font for titles and headings',sw('set-font',SET.font==='thick'))+
+    (SET.font==='thick'?row('All text in THICCCBOI','Off keeps the regular font for everything else, which is easier to read in long lists',sw('set-fontall',!!SET.fontAll)):'')+'</section>';
   {const pv=[['⭐','#2F6FDE',1],['🍴','#E8590C',2],['⛩️','#2B8A3E',3],['🛏️','#9C36B5',4]].map(([i,c,n])=>'<div class="pin pin-main" style="--c:'+c+'">'+emo(i,16)+'<span class="pin-num">'+n+'</span></div>').join('')+
      '<div class="pin pin-extra" style="--c:#0891B2">'+emo('📸',13)+'</div>';
    h+='<section class="card set"><div class="card-h"><h2>Map pins</h2></div><div class="pin-prev" aria-hidden="true">'+pv+'</div>'+
@@ -4785,17 +4817,22 @@ function pgSettings(){
     row('Day color on','Put each day\u2019s color on the circle or on the ring around it',seg('set-pinday',pinCfg().day,[['fill','Circle'],['ring','Ring']]))+
     row(pinCfg().day==='ring'?'Inside color':'Ring color','The color that isn\u2019t the day color',swatchRow('set-pinother',pinCfg().other,[['#FFFFFF','White'],['#D1D5DB','Light grey'],['#5B626B','Grey'],['#15181C','Black']],'pin-other-c'))+
     (SET.icons==='line'?row('Icon color','Auto picks white or the day color, whichever is easier to see',swatchRow('set-pinicon',pinCfg().icon,[['#FFFFFF','White'],['#9CA3AF','Grey'],['#15181C','Black']],'pin-icon-c',true)):'')+'</section>'}
+  cut('look');
   h+='<section class="card set"><div class="card-h"><h2>Units and formats</h2></div>'+
     row('Distances','',seg('set-units',SET.units,[['km','Kilometres'],['mi','Miles']]))+
     row('Time','',seg('set-clock',SET.clock,[['12','9:30 pm'],['24','21:30']]))+
     row('Day numbers','Count days across the whole trip, or start again at Day 1 in each city',seg('set-daynum',SET.dayNum==='city'?'city':'trip',[['trip','Whole trip'],['city','Each city']]))+'</section>';
-  const tagUse=id=>Object.values(STORE.trips).reduce((n,T)=>n+T.places.filter(p=>p.tag===id).length,0)+STORE.library.filter(l=>l.tag===id).length;
-  h+='<section class="card set"><div class="card-h"><h2>Tags</h2><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
-    '<div class="tagset">'+TAGS.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-ico">'+esc(t.icon)+'</span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
   h+='<section class="card set"><div class="card-h"><h2>Starting up</h2></div>'+
     row('Open to','What you see when you open the app',seg('set-start',SET.start,[['last','Where I left off'],['overview','Dashboard'],['plan','Itinerary']]))+
     row('Currency for new trips','Each trip can use its own currency',curSelect('set-cur',SET.currency))+
     row('Map for new trips','You can switch any time on the map',seg('set-map',SET.map==='street'?'street':'illustrated',[['illustrated','Illustrated'],['street','Street']]))+'</section>';
+  cut('general');
+  h+=googleCard();
+  cut('maps');
+  const tagUse=id=>Object.values(STORE.trips).reduce((n,T)=>n+T.places.filter(p=>p.tag===id).length,0)+STORE.library.filter(l=>l.tag===id).length;
+  h+='<section class="card set"><div class="card-h"><h2>Tags</h2><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
+    '<div class="tagset">'+TAGS.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-ico">'+esc(t.icon)+'</span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
+  cut('tags');
   h+='<section class="card set"><div class="card-h"><h2>Backup and restore</h2></div><p class="muted">Everything is saved in this browser only ('+ids.length+' trip'+(ids.length===1?'':'s')+', about '+kb+' KB). Copy a backup to keep it safe or move it to another device, then paste it below on that device.</p>'+
     '<div class="srow col"><div class="slab"><span>Back up all trips</span></div><div class="inline"><button class="btn" data-act="backup-all">Copy backup</button></div></div>'+
     '<div class="srow col"><div class="slab"><label for="imp-txt">Restore or import</label><small>Paste a full backup or a single trip. Trips are added alongside the ones you have.</small></div><textarea class="inp" id="imp-txt" placeholder="Paste here"></textarea><div class="inline"><button class="btn" data-act="import-trip">Import</button></div><p class="err" id="imp-err" hidden></p></div>'+
@@ -4808,7 +4845,11 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291146"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  cut('data');
+  h+=installCard();
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291156"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  cut('about');
+  h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
@@ -4914,6 +4955,7 @@ function openTrip(id,view){
 }
 
 /* ---------- settings application ---------- */
+function applyFont(){const r=document.documentElement,on=SET.font==='thick';r.classList.toggle('f-thick',on);r.classList.toggle('f-thick-all',on&&!!SET.fontAll)}
 function applyTheme(){
   const r=document.documentElement;
   if(SET.theme==='light'||SET.theme==='dark'){r.setAttribute('data-theme',SET.theme);r.dataset.wpTheme='1'}
@@ -4977,6 +5019,9 @@ document.addEventListener('click',e=>{
     case 'set-clock':SET.clock=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-map':SET.map=b.dataset.v;saveSet();renderPage(false);break;
     case 'set-motion':SET.motion=b.dataset.v;saveSet();applyMotion();renderPage(false);break;
+    case 'set-tab':if(ui.setTab!==b.dataset.v){ui.setTab=b.dataset.v;ui.setTabAnim=true;renderPage(false);const pg=$('page');if(pg)pg.scrollTop=0}break;
+    case 'set-font':SET.font=SET.font==='thick'?'default':'thick';saveSet();applyFont();renderPage(false);break;
+    case 'set-fontall':SET.fontAll=!SET.fontAll;saveSet();applyFont();renderPage(false);break;
     case 'set-pinday':pinCfg();SET.pinDay=b.dataset.v;saveSet();applyPins();renderPage(false);break;
     case 'set-pinother':pinCfg();SET.pinOther=b.dataset.v;saveSet();applyPins();renderPage(false);break;
     case 'set-pinicon':pinCfg();SET.pinIcon=b.dataset.v;saveSet();applyPins();renderPage(false);break;
@@ -4997,7 +5042,7 @@ document.addEventListener('click',e=>{
       if(ui.armed!==ak){ui.armed=ak;renderPage(false);clearTimeout(ui.wipeT);ui.wipeT=setTimeout(()=>{if(ui.armed===ak){ui.armed=null;if(SET.view==='settings')renderPage(false)}},5000);break}ui.armed=null;
       try{[KEY,TKEY,SKEY,RKEY,'waypoint-groutes-v1',GKEY].forEach(k=>localStorage.removeItem(k))}catch(x){}
       gCache={};ui.ginfo={};
-      SET={theme:'system',units:'km',clock:'12',currency:'EUR',view:'settings',map:'illustrated',motion:'system',start:'last'};saveSet();applyTheme();applyMotion();applyPins();
+      SET={theme:'system',units:'km',clock:'12',currency:'EUR',view:'settings',map:'illustrated',motion:'system',start:'last'};saveSet();applyTheme();applyMotion();applyFont();applyPins();
       TAGS=null;
       if(mode==='blank'){
         // a truly empty start: no sample trip, no sample saved places
@@ -5075,7 +5120,7 @@ if(!S.days.some(d=>d.id===S.view.day)&&!isCity(S.view.day))S.view.day='all';
 setBasemap(S.view.basemap==='street'?'street':'illustrated');
 $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
-applyTheme();applyMotion();applyPins();renderRail();
+applyTheme();applyMotion();applyFont();applyPins();renderRail();
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 sheetInit();appSetup();
 if(window.GFAIL&&gCfg()&&gCfg().on)setTimeout(()=>toast(window.GFAIL==='limit'?'You\u2019ve reached today\u2019s Google Maps limit, so the built-in map is showing until tomorrow.':window.GFAIL==='offline'||window.GFAIL==='timeout'?'You\u2019re offline, so the built-in map is showing.':'Google Maps couldn\u2019t load, so the built-in map is showing. Check Settings > Google Maps.'),800);
