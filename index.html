@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291243"></script>
+<script src="config.js?v=202612291345"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -821,6 +821,8 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .leg-flow{animation:flow .9s linear infinite}
 .legb.in{animation:pinIn .45s var(--spring) backwards;animation-delay:.15s}
 .legb{transition:scale .2s var(--spring)}
+.legb.est{border-style:dashed;opacity:.85}
+path.rt-est{opacity:.5}
 .legb:hover{scale:1.08}
 .legb.sel{background:var(--dc);color:#fff}
 .legb.sel{scale:1.06}
@@ -2329,8 +2331,11 @@ try{localStorage.removeItem('waypoint-groutes-v1')}catch(e){}
 let gCache={};try{gCache=JSON.parse(localStorage.getItem(GKEY))||{}}catch(e){}
 {const old=Date.now()-30*864e5;Object.keys(gCache).forEach(k=>{if(!(gCache[k].t>old))delete gCache[k]})}
 const gKey=(A,B,mode)=>mode+':'+A[0].toFixed(5)+','+A[1].toFixed(5)+';'+B[0].toFixed(5)+','+B[1].toFixed(5);
-const gPending={},gFail={},gQueue=[];let gActive=0,gRefreshT,gFails=0;
-function requestG(A,B,mode,ga,gb){const k=gKey(A,B,mode);if(gCache[k]||gPending[k]||gFail[k]||!G_TM[mode]||gFails>=6)return;if(!gUse('route')){gFail[k]=1;return}gPending[k]=1;gQueue.push([k,A,B,mode,ga,gb]);gPump()}
+const gPending={},gFail={},gQueue=[];let gActive=0,gRefreshT,gErrs=[],gLimitNoted=false;
+// a route that failed is tried again after a while, and a burst of errors only pauses lookups for a few minutes
+const gFailed=k=>gFail[k]&&Date.now()-gFail[k]<(gFail[k+'#none']?60:8)*60e3;
+const gPaused=()=>{const t=Date.now();gErrs=gErrs.filter(x=>t-x<4*60e3);return gErrs.length>=6};
+function requestG(A,B,mode,ga,gb){const k=gKey(A,B,mode);if(gCache[k]||gPending[k]||gFailed(k)||!G_TM[mode]||gPaused())return;if(!gUse('route')){gFail[k]=Date.now();if(!gLimitNoted){gLimitNoted=true;setTimeout(()=>gtoast('You\u2019ve used today\u2019s Google route lookups, so new routes show as straight-line estimates until tomorrow.'),600)}return}gPending[k]=1;gQueue.push([k,A,B,mode,ga,gb]);gPump()}
 // keep the shape of a long route while cutting it to about 300 points (Douglas-Peucker)
 function simplifyPath(pts,max){if(pts.length<=max)return pts;let eps=0.00002,out=pts;
   const dp=(a,b,keep)=>{let m=-1,mi=0;const [ax,ay]=pts[a],[bx,by]=pts[b],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1e-12;
@@ -2360,7 +2365,7 @@ function gPump(){
         const keys=Object.keys(gCache);if(keys.length>500)keys.sort((a,b)=>gCache[a].t-gCache[b].t).slice(0,keys.length-500).forEach(x=>delete gCache[x]);
         try{localStorage.setItem(GKEY,JSON.stringify(gCache))}catch(e){}
         clearTimeout(gRefreshT);gRefreshT=setTimeout(()=>{renderPanel();renderRoutes()},250)})
-      .catch(e=>{gFail[k]=1;if(!(e&&e.none))gFails++})
+      .catch(e=>{gFail[k]=Date.now();if(e&&e.none)gFail[k+'#none']=1;else{delete gFail[k+'#none'];gErrs.push(Date.now())}})
       .finally(()=>{delete gPending[k];gActive--;gPump()})}
 }
 const legMins=(r,mode)=>r.min!=null?r.min:minsFor(mode,r.km);
@@ -2565,7 +2570,8 @@ function ctrOptions(dayId,attr){
 }
 function cityPair(dayId){const di=dayIdx(dayId),a=S.cities.find(c=>c.id===S.days[di-1].city),b=S.cities.find(c=>c.id===S.days[di].city);return (a?a.name:'')+' to '+(b?b.name:'')}
 function drawLeg(lg,dc,p,isNew,isSel,onBadge,title,cls){
-  const st={interactive:false,lineCap:'round',lineJoin:'round',color:dc,className:(isNew?'rt-in':'')+(cls?' '+cls:'')};
+  const est=!!GL&&!lg.live&&lg.mode!=='plane';
+  const st={interactive:false,lineCap:'round',lineJoin:'round',color:dc,className:(isNew?'rt-in':'')+(cls?' '+cls:'')+(est?' rt-est':'')};
   if(isSel)ML.polyline(lg.path,{interactive:false,lineCap:'round',lineJoin:'round',color:dc,weight:16,opacity:.22,className:'leg-glow'}).addTo(routeLayer);
   if(lg.mode==='transit'){ML.polyline(lg.path,Object.assign({},st,{weight:7,opacity:.9})).addTo(routeLayer);ML.polyline(lg.path,Object.assign({},st,{color:'#ffffff',weight:2,dashArray:'5 6',opacity:.95,className:isNew?'rt-in':''})).addTo(routeLayer)}
   else if(lg.mode==='car')ML.polyline(lg.path,Object.assign({},st,{weight:5,opacity:.85})).addTo(routeLayer);
@@ -2575,7 +2581,7 @@ function drawLeg(lg,dc,p,isNew,isSel,onBadge,title,cls){
   if(isSel&&!reduced)ML.polyline(lg.path,{interactive:false,lineCap:'round',color:'#ffffff',weight:2.5,opacity:.95,dashArray:'2 14',className:'leg-flow'}).addTo(routeLayer);
   if(isSel||lg.mode==='plane'||S.view.day!=='all'||map.getZoom()>=15){
     const mid=midpoint(lg.path);
-    ML.marker(mid,{keyboard:false,zIndexOffset:isSel?400:-1000,icon:ML.divIcon({className:'',iconSize:null,html:'<div class="legb'+(isSel?' sel':'')+(isNew?' in':'')+'" style="--dc:'+dc+'" title="'+esc(title||MODES[lg.mode].label+' to '+p.name)+'">'+MODES[lg.mode].icon+' '+dur(lg.min)+'</div>'})})
+    ML.marker(mid,{keyboard:false,zIndexOffset:isSel?400:-1000,icon:ML.divIcon({className:'',iconSize:null,html:'<div class="legb'+(isSel?' sel':'')+(isNew?' in':'')+(est?' est':'')+'" style="--dc:'+dc+'" title="'+esc((title||MODES[lg.mode].label+' to '+p.name)+(est?'. Rough estimate: Google\u2019s route hasn\u2019t loaded':''))+'">'+MODES[lg.mode].icon+' '+(est?'\u2248':'')+dur(lg.min)+'</div>'})})
       .on('click',()=>{if(onBadge){onBadge(mid);return}const q=S.places.find(x=>x.id===p.id);if(q)openLegPopup(q,mid)}).addTo(routeLayer);
   }
 }
@@ -4907,7 +4913,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291243"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291345"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
