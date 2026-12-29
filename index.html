@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291143"></script>
+<script src="config.js?v=202612291146"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -4808,7 +4808,7 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291143"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291146"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
