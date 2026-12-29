@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291118"></script>
+<script src="config.js?v=202612291143"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -2618,6 +2618,7 @@ function selectStop(p,fromMap){
   }
 }
 /* ---------- Share a read-only overview ---------- */
+const SHARE_API=window.WP_SHARE_API||'';
 const SHARE_BASE=(location.protocol==='https:'&&/\.github\.io$/.test(location.hostname))?location.origin+location.pathname:'https://kellyhunter54-dev.github.io/Travelapp/';
 function b64u(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function packShare(obj){const raw=new TextEncoder().encode(JSON.stringify(obj));
@@ -2647,8 +2648,16 @@ function openShare(){
     '<div class="share-link"><input class="inp" id="f-slink" readonly value="Making link…" aria-label="Share link"></div><p class="modehint" id="f-sinfo"></p>'+
     '<div class="dlg-acts"><button class="btn" data-act="share-open">Preview</button><span class="spacer"></span>'+(navigator.share?'<button class="btn" data-act="share-native">Share…</button>':'')+'<button class="btn primary" data-act="share-copy">Copy link</button></div>');
   makeShareLink()}
-async function makeShareLink(){const seq=(ui.shareSeq=(ui.shareSeq||0)+1);const url=SHARE_BASE+'#v='+await packShare(sharePayload(ui.form));if(seq!==ui.shareSeq||ui.dlg!=='share')return;
-  ui.form.url=url;const f=$('f-slink');if(f)f.value=url;const n=$('f-sinfo');if(n)n.textContent=url.length>6000?'This is a long link because the trip is big. It works in texts, email and most chat apps.':''}
+// With a share server set up, the trip is saved there and the link only carries a short ID (#s=...). Without one, or if it can't be reached, the whole trip goes in the link (#v=...).
+async function makeShareLink(){const seq=(ui.shareSeq=(ui.shareSeq||0)+1);const code=await packShare(sharePayload(ui.form));if(seq!==ui.shareSeq||ui.dlg!=='share')return;
+  let url=null,note='';
+  if(SHARE_API){try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+      const r=await fetch(SHARE_API.replace(/\/$/,'')+'/s',{method:'POST',headers:{'Content-Type':'text/plain'},body:code,signal:ac.signal});clearTimeout(to);
+      const j=r.ok?await r.json():null;if(j&&/^[A-Za-z0-9]{4,16}$/.test(j.id||''))url=SHARE_BASE+'#s='+j.id}catch(e){}
+    if(!url)note='Couldn\u2019t reach the short-link server, so this is the full-length link. It still works.'}
+  if(seq!==ui.shareSeq||ui.dlg!=='share')return;
+  if(!url){url=SHARE_BASE+'#v='+code;if(!note&&url.length>6000)note='This is a long link because the trip is big. It works in texts, email and most chat apps.'}
+  ui.form.url=url;const f=$('f-slink');if(f)f.value=url;const n=$('f-sinfo');if(n)n.textContent=note}
 async function shareAction(kind){if(!ui.form.url)await makeShareLink();const url=ui.form.url;if(!url)return;
   if(kind==='open'){window.open(url,'_blank','noopener');return}
   if(kind==='native'){try{await navigator.share({title:S.trip.name,text:S.trip.name+' itinerary',url});closeDlg();return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -4799,7 +4808,7 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-blank')?' armed':'')+'" data-act="wipe-all" data-mode="blank">'+(arm('wipe-blank')?'Tap again to erase everything':'Erase all and start empty')+'</button>'+
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291118"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291143"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   return h;
 }
 const CURRENCIES=['EUR','USD','CAD','GBP','AUD','NZD','JPY','CHF','MXN','SEK','NOK','DKK','THB','KRW','SGD'];
@@ -5077,7 +5086,9 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
 /* Read-only trip overview opened from a shared link (#v=...). Nothing is saved on this device. */
 (async function(){
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const code=location.hash.slice(3);
+  let code=location.hash.slice(3);
+  if(location.hash.startsWith('#s=')){document.body.innerHTML='<p style="font:15px system-ui;text-align:center;margin-top:30vh;color:#5D6B65">Loading itinerary…</p>';
+    try{const r=await fetch(String(window.WP_SHARE_API||'').replace(/\/$/,'')+'/s/'+encodeURIComponent(code));code=r.ok?(await r.text()).trim():''}catch(e){code=''}}
   const fromB64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
   let T=null;
   try{const k=code[0],bytes=fromB64(code.slice(1));let txt;
@@ -5156,7 +5167,8 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
 /* Starts the app. With a Google Maps key saved in Settings, Google Maps loads first; if it can't (offline, bad key), the built-in map is used. */
 (function(){
   // a shared itinerary link opens the read-only overview instead of the app
-  if(/^#v=[zj]/.test(location.hash)){var v=document.createElement('script');v.textContent=document.getElementById('share-js').textContent;document.body.appendChild(v);return}
+  var built=window.WAYPOINT_CONFIG||{};window.WP_SHARE_API=built.shareApi||'';
+  if(/^#v=[zj]|^#s=[A-Za-z0-9]{4,16}$/.test(location.hash)){var v=document.createElement('script');v.textContent=document.getElementById('share-js').textContent;document.body.appendChild(v);return}
   var started=false,run=function(){if(started)return;started=true;var s=document.createElement('script');s.textContent=document.getElementById('app-js').textContent;document.body.appendChild(s)};
   var cfg=null;try{cfg=JSON.parse(localStorage.getItem('waypoint-google')||'null')}catch(e){}
   var built=window.WAYPOINT_CONFIG||{};
