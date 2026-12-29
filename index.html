@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291345"></script>
+<script src="config.js?v=202612291513"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1054,6 +1054,18 @@ path.rt-est{opacity:.5}
 .sy-dot.busy{background:var(--accent);animation:syPulse 1s ease-in-out infinite}
 @keyframes syPulse{50%{opacity:.35}}
 /* cost on bookings, hotels and journeys */
+.trip-end{margin:4px 0 14px;padding:12px;border-radius:14px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.trip-end.home{margin:14px 0 6px}
+.te-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.te-h>span{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.te-list,.day-moves{display:grid;gap:6px}.day-moves{margin:4px 0 10px}
+.bkcard,.te-empty{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;cursor:pointer;background:var(--surface);color:var(--fg);border-radius:12px;padding:9px 11px;box-shadow:inset 0 0 0 1px var(--line);border-left:3px solid var(--bc,var(--accent));transition:background .15s ease,transform .12s ease}
+.bkcard:hover,.te-empty:hover{background:color-mix(in srgb,var(--bc,var(--accent)) 8%,var(--surface))}.bkcard:active,.te-empty:active{transform:scale(.99)}
+.bkcard .bico,.te-empty .bico{font-size:18px;flex:none}
+.bkc-main{flex:1;min-width:0}.bkc-main b,.te-empty b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkc-main small,.te-empty small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.bkc-code{font-size:11.5px;padding:3px 7px;border-radius:7px;background:var(--surface-2);flex:none}
+.te-empty{border-left-style:dashed;--bc:var(--muted);background:transparent}
 .costrow{display:flex;gap:8px;align-items:center}.costrow .inp{flex:1;min-width:0}.costrow .sseg{flex:none}
 .jr .costf{margin-top:12px}
 .gsi-btn{min-height:44px;margin:6px 0 4px;width:fit-content;border-radius:999px;overflow:hidden;color-scheme:light}
@@ -3199,6 +3211,7 @@ function daySection(d,i,part,tr,cty){let h='';const DN=part==='a'&&SET.dayNum===
       if(part==='b'){const ar=sx<plan.length?plan[sx].arrive:plan.end;h+='<div class="day-sum"><span>Arrive about '+clock(ar)+'</span>'+(plan.length?'<span>· ends about '+clock(plan.end)+'</span>':'')+'</div>'}
       else h+='<div class="day-sum" data-flip="ds-'+d.id+(part?'a':'')+'"><span>Starts</span><button type="button" class="tpick" data-act="day-start" data-day="'+d.id+'" title="Change start time" aria-label="Day '+DN+' starts at '+clock(toMin(d.start))+'. Change"><span>'+clock(toMin(d.start))+'</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
         (plan.length?'<span>· ends about '+clock(plan.end)+'</span>'+(travel?'<span>· '+dur(travel)+' getting around</span>':''):'')+'</div>';
+      {const mv=part==='a'?[]:bkSorted(S.bookings.filter(b=>bkSlot(b)===d.id));if(mv.length)h+='<div class="day-moves">'+mv.map(b=>bkCard(b,'day')).join('')+'</div>'}
       h+='<ol class="stops" data-day="'+d.id+'"'+(part?' data-part="'+part+'"':'')+'>';
       const trH=tr&&tr.kind==='h',trX=tr&&tr.kind==='x',nextNew=i<S.days.length-1&&S.days[i+1].city!==d.city;
       if(mst&&!trH)h+=hotelRow(mst,'m',i,clock(toMin(d.start)));
@@ -3232,6 +3245,7 @@ function renderPanel(){
   if(ui.tab==='plan'){
     h+='<div class="plan-tools"><button class="mini-toggle" data-act="toggle-travel" aria-pressed="'+!S.view.hideTravel+'" title="Show or hide travel between stops"><span class="sw2"></span>Travel</button>'+
       (S.days.length>1?'<button class="linkbtn" data-act="collapse-all">'+(allFolded()?'Expand all':'Collapse all days')+'</button>':'')+'</div>';
+    h+=tripEndCard('there');
     S.days.forEach((d,i)=>{
       const cty=S.cities.find(c=>c.id===d.city)||S.cities[0],cFirst=i===0||S.days[i-1].city!==d.city,cLast=i===S.days.length-1||S.days[i+1].city!==d.city;
       const tr=cFirst&&i>0?cityTransition(d.id):null,part=tr&&tr.kind==='s'?'b':null;
@@ -3245,6 +3259,7 @@ function renderPanel(){
       if(cLast&&i<S.days.length-1){const nd=S.days[i+1],ntr=cityTransition(nd.id);if(ntr&&ntr.kind==='s')h+=daySection(nd,i+1,'a',ntr,S.cities.find(c=>c.id===nd.city)||S.cities[0])}
       if(cLast)h+='<div class="addday" data-flip="ad-'+cty.id+'"><button class="linkbtn sm" data-act="add-day" data-city="'+cty.id+'">+ Add a day in '+esc(cty.name)+'</button></div></div></div></section>';
     });
+    if(S.days.length)h+=tripEndCard('home');
   }else h+=summaryHtml();
   flipRender($('panel'),h);
   const el=$('panel');
@@ -4913,7 +4928,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291345"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291513"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5011,13 +5026,13 @@ function bkSpan(v,type){if(!v.time||!v.end||!v.date)return null;const ed=v.endDa
 function updBdur(){const el=$('f-bdur');if(!el||!ui.form)return;bkReadWhen();const f=ui.form,sp=bkSpan(f.v,f.type);
   el.classList.toggle('bad',sp!=null&&sp<0);
   el.textContent=sp==null?'':sp<0?'That ends before it starts. Check the dates and times.':(f.type==='car'?'Rental for ':f.type==='flight'?'Flight time ':'Takes ')+durLong(sp)+(f.type==='flight'?' (time zones included)':'')}
-function openBooking(b){
-  const date=b?bkDate(b):S.trip.start;
-  ui.dlg='booking';ui.form={id:b?b.id:null,type:b?b.type:'tickets',v:{date,time:b?b.time||'':'',tz:b&&b.tz||tzForDate(date,'dep'),endDate:b&&b.endDate||'',end:b&&b.end||'',endTz:b&&b.endTz||''}};
+function openBooking(b,preset){preset=preset||{};
+  const date=b?bkDate(b):preset.date||S.trip.start;
+  ui.dlg='booking';ui.form={id:b?b.id:null,type:b?b.type:preset.type||'tickets',v:{date,time:b?b.time||'':'',tz:b&&b.tz||tzForDate(date,'dep'),endDate:b&&b.endDate||'',end:b&&b.end||'',endTz:b&&b.endTz||''}};
   if(!ui.form.v.endTz)ui.form.v.endTz=tzForDate(ui.form.v.endDate||date,'arr');
   openDlg('<h2>'+(b?'Edit booking':'Add booking')+'</h2>'+
     '<div class="field"><span>Type</span><div class="pick" id="f-bt">'+BTYPES.map(t=>'<button type="button" class="chip" style="--tc:'+t.color+'" data-act="pick-btype" data-type="'+t.id+'" aria-pressed="'+(ui.form.type===t.id)+'">'+t.icon+' '+t.label+'</button>').join('')+'</div><div class="modehint">Hotels come from your stays in the itinerary.</div></div>'+
-    '<div class="field"><label for="f-bn">Name</label><input class="inp" id="f-bn" value="'+esc(b?b.title:'')+'" placeholder="e.g. Flight to Lisbon" autocomplete="off"></div>'+
+    '<div class="field"><label for="f-bn">Name</label><input class="inp" id="f-bn" value="'+esc(b?b.title:preset.title||'')+'" placeholder="e.g. Flight to Lisbon" autocomplete="off"></div>'+
     '<div class="field bkwhen" id="f-bwhen">'+bkWhenHtml(ui.form)+'</div>'+costField(b?'b:'+b.id:null)+
     '<div class="field"><label for="f-bc">Confirmation code</label><input class="inp mono" id="f-bc" value="'+esc(b?b.code:'')+'" placeholder="Optional" autocomplete="off"></div>'+
     '<div class="field"><label for="f-bo">Notes</label><textarea class="inp" id="f-bo" placeholder="Seats, terminal, what to bring">'+esc(b?b.notes:'')+'</textarea></div>'+
@@ -5046,6 +5061,21 @@ function bkMeta(b){const w=BK_WHEN[b.type]||BK_WHEN.other,d=bkDate(b),a=[];
     a.push(w[1].toLowerCase()+' '+(b.end?clock24(b.end):'')+(n>0&&n<3&&b.end?' (+'+n+')':n!==0?' '+fmtIso(ed):'')+(b.endTz&&b.end?' '+tzCity(b.endTz)+' time':''))}
   const sp=bkSpan({date:d,time:b.time,end:b.end,endDate:b.endDate,tz:b.tz,endTz:b.endTz},b.type);
   return a.join(' \u2192 ')+(sp!=null&&sp>0&&a.length>1?' \u00b7 '+durLong(sp):'')}
+/* ---------- flights and trains in the itinerary ---------- */
+const BK_MOVE={flight:1,train:1};
+// which part of the trip a flight or train belongs to: getting there, going home, or one of the days
+function bkSlot(b){if(!BK_MOVE[b.type])return null;const d=bkDate(b),i=isoDiff(d,S.trip.start),last=S.days.length-1;
+  if(i<0||(i===0&&b.type==='flight'))return 'there';if(i>last||(i===last&&b.type==='flight'&&last>0))return 'home';return S.days[i]?S.days[i].id:null}
+const bkSorted=list=>list.slice().sort((a,b)=>(bkDate(a)+(a.time||'')).localeCompare(bkDate(b)+(b.time||'')));
+function bkCard(b,kind){const t=btOf(b.type),d=bkDate(b);
+  return '<button type="button" class="bkcard" data-act="edit-booking" data-id="'+b.id+'" style="--bc:'+t.color+'"><span class="bico">'+t.icon+'</span><span class="bkc-main"><b>'+esc(b.title)+'</b>'+
+    '<small>'+esc(fmtIso(d,{weekday:'short',month:'short',day:'numeric'}))+(bkMeta(b)?' \u00b7 '+esc(bkMeta(b)):'')+'</small></span>'+(b.code?'<span class="bkc-code mono">'+esc(b.code)+'</span>':'')+'</button>'}
+function tripEndCard(kind){const list=bkSorted(S.bookings.filter(b=>bkSlot(b)===kind)),there=kind==='there';
+  let h='<section class="trip-end '+kind+'" data-flip="te-'+kind+'"><div class="te-h"><span>'+(there?'Getting there':'Going home')+'</span>'+
+    '<button type="button" class="linkbtn sm" data-act="add-end-flight" data-v="'+kind+'">+ Add '+(list.length?'another':'your')+' flight</button></div>';
+  h+=list.length?'<div class="te-list">'+list.map(b=>bkCard(b,kind)).join('')+'</div>':
+    '<button type="button" class="te-empty" data-act="add-end-flight" data-v="'+kind+'"><span class="bico">\u2708\ufe0f</span><span><b>'+(there?'Add your flight there':'Add your flight home')+'</b><small>'+(there?'So the trip starts with how you arrive':'So you know when you need to head to the airport')+'</small></span></button>';
+  return h+'</section>'}
 function openNewTrip(){
   ui.dlg='trip';ui.form={};
   const t=new Date();t.setDate(t.getDate()+30);const iso=t.toISOString().slice(0,10);t.setDate(t.getDate()+6);const isoEnd=t.toISOString().slice(0,10);ui.form={a:iso,span:7};
@@ -5263,6 +5293,8 @@ document.addEventListener('click',e=>{
     case 'goto-city':S.view.day=b.dataset.city;save();setView('plan');renderBar();renderMap();syncDayFocus(true);setTimeout(()=>fitVisible(true),40);break;
     case 'copy-code':copyText(b.dataset.code,'Copied '+b.dataset.code);break;
     case 'add-booking':openBooking(null);break;
+    case 'add-end-flight':{const there=b.dataset.v==='there',first=S.cities.find(c=>c.id===(S.days[0]||{}).city),last=S.cities.find(c=>c.id===(S.days[S.days.length-1]||{}).city);
+      openBooking(null,{type:'flight',date:there?S.trip.start:isoOf(dayDate(S.days.length-1)),title:there?(first&&!first.ph?'Flight to '+first.name:''):'Flight home'});break}
     case 'edit-booking':{const x=S.bookings.find(y=>y.id===b.dataset.id);if(x)openBooking(x);break}
     case 'pick-btype':{bkReadWhen();ui.form.type=b.dataset.type;document.querySelectorAll('#f-bt [data-type]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.type===ui.form.type));
       const w=$('f-bwhen');if(w){w.innerHTML=bkWhenHtml(ui.form);updBdur()}break}
