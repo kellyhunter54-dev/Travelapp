@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291241"></script>
+<script src="config.js?v=202612291243"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1051,6 +1051,9 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .sy-dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}.sy-dot.ok{background:#16A34A}.sy-dot.bad{background:#DC2626}.sy-dot.off{background:#9CA3AF}
 .sy-dot.busy{background:var(--accent);animation:syPulse 1s ease-in-out infinite}
 @keyframes syPulse{50%{opacity:.35}}
+/* cost on bookings, hotels and journeys */
+.costrow{display:flex;gap:8px;align-items:center}.costrow .inp{flex:1;min-width:0}.costrow .sseg{flex:none}
+.jr .costf{margin-top:12px}
 .gsi-btn{min-height:44px;margin:6px 0 4px;width:fit-content;border-radius:999px;overflow:hidden;color-scheme:light}
 .gsi-btn iframe{color-scheme:light;background:transparent!important;display:block}
 @media (max-width:640px){.settabs{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);grid-auto-columns:auto;overflow:visible;top:6px}.settab{height:36px}}
@@ -2525,13 +2528,14 @@ function transitionCard(t,fromC,toC){
 function openCtr(dayId){
   const d=S.days.find(x=>x.id===dayId);if(!d)return;const t=cityTransition(dayId);
   const m=d.tmode||(t&&t.lg?t.lg.mode:null),guess=m==='plane'?'flight':m==='car'?'car':'train';
-  ui.dlg='ctr';ui.form={ctr:dayId,jr:d.cjr?Object.assign({},d.cjr):{kind:guess},jrBase:isoOf(dayDate(t?t.date:dayIdx(dayId)))};
+  ui.dlg='ctr';ui.form={ctr:dayId,costRef:'c:'+dayId,jr:d.cjr?Object.assign({},d.cjr):{kind:guess},jrBase:isoOf(dayDate(t?t.date:dayIdx(dayId)))};
   openDlg('<h2>'+esc(cityPair(dayId))+'</h2><p class="modehint" style="margin:-6px 0 4px">Travel between cities</p>'+jrBlock(true)+
     '<p class="err" id="f-err" hidden></p><div class="dlg-acts">'+(d.cjr?'<button class="btn danger" data-act="remove-ctr">Remove details</button>':'')+'<span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save-ctr">Save</button></div>');
   updJdur();
 }
-function saveCtr(){const d=S.days.find(x=>x.id===ui.form.ctr);if(!d)return;const o=jrCollect();
-  if(o){d.cjr=o;d.tmode=d.mmode=JK[o.kind].mode}else delete d.cjr;ui.ctrOpen.add(d.id);closeDlg();
+function saveCtr(){const d=S.days.find(x=>x.id===ui.form.ctr);if(!d)return;if(costBad()){gtoast('Enter the cost as a number, like 240 or 89.50.');return}const o=jrCollect();
+  if(o){d.cjr=o;d.tmode=d.mmode=JK[o.kind].mode}else delete d.cjr;
+  saveCost('c:'+d.id,jrTitle({jr:o||{kind:ui.form.jr.kind}},cityPair(d.id)),'transport',d.id);ui.ctrOpen.add(d.id);closeDlg();
   // a departure on the last day in the earlier city moves the trip onto that day
   const di=dayIdx(d.id);
   if(o&&o.depDate&&di>0&&o.depDate===isoOf(dayDate(di-1))&&canTravelEarly(d)){const nd=moveTravel(d,true);if(nd){gtoast('Moved the trip to Day '+di+'. Morning in '+cityName(S.days[di-2]?S.days[di-2].city:null,nd)+', then '+cityName(nd.city)+'.');}}
@@ -3375,7 +3379,7 @@ function openPlace(p,preset){
   preset=preset||{};
   const isNew=!p;
   ui.dlg='place';
-  ui.form={id:p?p.id:null,tag:p?p.tag:(preset.tag||guessTag(preset.name)||(S.tags[0]||{}).id),main:p?p.main:!!preset.main,lat:p?p.lat:preset.lat,lng:p?p.lng:preset.lng,mode:p&&p.mode&&MODES[p.mode]?p.mode:(preset.mode||null),libRef:p?null:(preset.libRef||null),gid:p?p.gid||null:(preset.gid||null)};
+  ui.form={id:p?p.id:null,costRef:p?'j:'+p.id:null,tag:p?p.tag:(preset.tag||guessTag(preset.name)||(S.tags[0]||{}).id),main:p?p.main:!!preset.main,lat:p?p.lat:preset.lat,lng:p?p.lng:preset.lng,mode:p&&p.mode&&MODES[p.mode]?p.mode:(preset.mode||null),libRef:p?null:(preset.libRef||null),gid:p?p.gid||null:(preset.gid||null)};
   const day=p?p.day:(preset.day||null);
   ui.form.jr=p&&p.jr?Object.assign({},p.jr):{kind:guessJk(p?p.name:preset.name)};ui.form.jrBase=day?isoOf(dayDate(dayIdx(day))):null;
   openDlg('<h2>'+(isNew?'New place':'Edit place')+'</h2>'+
@@ -3420,6 +3424,7 @@ function openStay(st,preset){
     '<div class="dt-grid2"><div class="field"><label for="f-ci">Check in</label><select class="inp" id="f-ci">'+ciOptions(ci)+'</select></div><div class="field"><label for="f-co">Check out</label><select class="inp" id="f-co">'+coOptions(ci,co)+'</select></div></div>'+
     '<p class="modehint" id="f-nights" style="margin:-4px 0 0"></p>'+
 
+    costField(st?'s:'+st.id:null)+
     '<div class="field"><label for="f-snotes">Notes</label><textarea class="inp" id="f-snotes" placeholder="Booking number, check-in time, breakfast">'+esc(st?st.notes:'')+'</textarea></div>'+
     (isNew?'':'<div class="field"><span>Stop here during a day</span><div class="inline"><select class="inp" id="f-sday" aria-label="Day">'+S.days.map((d,i)=>'<option value="'+d.id+'">Day '+dn(i)+' · '+fmt(dayDate(i),DAYFMT)+'</option>').join('')+'</select><button class="btn" data-act="stay-as-stop">Add as a stop</button></div><div class="modehint">For dropping bags or checking in mid-day. It becomes a normal stop you can drag into place.</div></div>')+
     '<div class="coords">'+(+ui.form.lat).toFixed(5)+', '+(+ui.form.lng).toFixed(5)+(isNew?'':' · drag the hotel pin on the map to move it')+'</div>'+
@@ -3431,11 +3436,13 @@ function saveStay(){
   const f=ui.form,name=$('f-sname').value.trim(),ci=+$('f-ci').value,co=+$('f-co').value,notes=$('f-snotes').value.trim();
   const err=m=>{$('f-err').textContent=m;$('f-err').hidden=false};
   if(!name)return err('Give the hotel a name.');
+  if(costBad())return err('Enter the cost as a number, like 480 or 129.99.');
   const clash=S.stays.find(o=>o.id!==f.id&&Math.max(o.ci,ci)<Math.min(o.co,co));
   if(clash)return err('Those nights overlap with '+clash.name+'. Change the dates on one of them.');
   let st=S.stays.find(x=>x.id===f.id);
   if(!st){st={id:uid('s'),lat:f.lat,lng:f.lng};S.stays.push(st)}
   Object.assign(st,{name,ci,co,notes});if(f.gid)st.gid=f.gid;
+  saveCost('s:'+st.id,st.name,'lodging',S.days[st.ci]?S.days[st.ci].id:'before');
   S.places.forEach(p=>{if(p.stayRef===st.id)p.name=st.name});
   closeDlg();commit();
 }
@@ -3792,8 +3799,8 @@ function savePlace(){
   if(f.libRef&&!p.libRef)p.libRef=f.libRef;
   if(f.gid)p.gid=f.gid;
   const jb=$('f-jr');
-  if(jb&&!jb.hidden&&f.jr){const o=jrCollect();if(o)p.jr=o;else delete p.jr}
-  else delete p.jr;
+  if(jb&&!jb.hidden&&f.jr){const o=jrCollect();if(o)p.jr=o;else delete p.jr;saveCost('j:'+p.id,jrTitle(p.jr?p:{jr:{kind:f.jr.kind}},p.name),'transport',p.day||'')}
+  else{delete p.jr;dropCost('j:'+p.id)}
   if(p.main&&(!prevMain||prevDay!==day))p.order=9999;
   if(!p.main)p.order=0;
   if(prevDay)renumber(prevDay);if(day)renumber(day);
@@ -3846,6 +3853,22 @@ function reopenPlace(back){
   $('f-name').value=back.name;$('f-notes').value=back.notes;$('f-day').value=back.day||'';if(back.stay)$('f-stay').value=back.stay;
   syncPlaceForm();renderModeField();
 }
+/* ---------- a cost, right where you add a booking, hotel or journey (it lands in the Budget) ---------- */
+const costOf=ref=>ref?S.expenses.find(e=>e.ref===ref):null;
+function costField(ref){const e=costOf(ref),f=ui.form;if(f.costPaid==null)f.costPaid=e?!!e.paid:true;
+  const v=f.costVal!==undefined?(f.costVal==null?'':f.costVal):(e?e.amount:'');
+  return '<div class="field costf"><label for="f-cost">Cost <small class="muted">('+esc(curOf(S))+', optional)</small></label><div class="costrow"><input class="inp" id="f-cost" inputmode="decimal" placeholder="0" value="'+esc(v)+'" autocomplete="off">'+
+    '<div class="sseg" id="f-cpaid"><button type="button" data-act="pick-cpaid" data-v="0" aria-pressed="'+!f.costPaid+'">Planned</button><button type="button" data-act="pick-cpaid" data-v="1" aria-pressed="'+!!f.costPaid+'">Paid</button></div></div>'+
+    '<div class="modehint">Goes into your Budget'+(e?', where you can change it too':'')+'.</div></div>'}
+function readCost(){const el=$('f-cost');if(!el)return ui.form.costVal;const t=String(el.value).trim();
+  if(!t){ui.form.costVal=null;return null}const v=parseFloat(t.replace(/[^\d.,-]/g,'').replace(',','.'));ui.form.costVal=isNaN(v)?NaN:v;return ui.form.costVal}
+const costBad=()=>{const v=readCost();return v!=null&&(isNaN(v)||v<0)};
+function saveCost(ref,title,cat,day){const v=readCost();let e=costOf(ref);
+  if(v==null||isNaN(v)||v<=0){if(e)S.expenses=S.expenses.filter(x=>x!==e);return}
+  if(!e){e={id:uid('e'),ref};S.expenses.push(e)}
+  Object.assign(e,{title,amount:Math.round(v*100)/100,cat,day:day||'',paid:!!ui.form.costPaid})}
+const dropCost=ref=>{S.expenses=S.expenses.filter(e=>e.ref!==ref)};
+const BK_CAT={flight:'transport',train:'transport',car:'transport',table:'food',tickets:'activities',other:'other'};
 function jrInput(j,[k,label,ph,type]){
   const id='f-j-'+k,v=j[k]||'',wide=k==='bags'||k==='code'||type==='dt';
   let ctl;
@@ -3861,10 +3884,10 @@ function jrBlock(force){
   jrDefaults(j,f.jrBase);
   return '<div class="field jr" id="f-jr"'+(show?'':' hidden')+'>'+(force?'':'<span>Travel details</span>')+
     '<div class="pick" id="f-jk">'+JK_KEYS.map(k=>'<button type="button" class="chip" style="--tc:'+JK[k].color+'" data-act="pick-jkind" data-jk="'+k+'" aria-pressed="'+(j.kind===k)+'">'+JK[k].icon+' '+JK[k].label+'</button>').join('')+'</div>'+
-    '<div class="jr-grid" id="f-jrf">'+JK[j.kind].f.map(x=>jrInput(j,x)).join('')+'</div>'+
+    '<div class="jr-grid" id="f-jrf">'+JK[j.kind].f.map(x=>jrInput(j,x)).join('')+'</div>'+costField(f.costRef)+
     '<div class="modehint">Fill in what you have. It all shows in Bookings too.'+(force?'':' The departure time sets when you leave this stop'+(j.kind==='car'?'':', and the arrival time when you get to the next one')+'.')+'</div></div>';
 }
-function readJr(){const j=ui.form&&ui.form.jr;if(!j)return;
+function readJr(){const j=ui.form&&ui.form.jr;if(!j)return;readCost();
   JK[j.kind].f.forEach(([k,,,type])=>{const el=$('f-j-'+k);if(!el)return;
     if(type==='time'||type==='dt'){const v=parseTime(el.value);j[k]=v||''}else j[k]=el.value.trim();
     if(type==='dt'){const de=$('f-j-'+k+'Date');if(de)j[k+'Date']=de.value}})}
@@ -3988,7 +4011,7 @@ document.addEventListener('click',e=>{
     case 'sv-map':{const st=S.stays.find(x=>x.id===ui.form.id);closeDlg();if(st){if(SET.view!=='plan')setView('plan');glideTo([st.lat,st.lng],Math.max(map.getZoom(),16))}break}
     case 'save-stay':saveStay();break;
     case 'stay-as-stop':stayAsStop();break;
-    case 'delete-stay':{if(!arm('del',b,'Click again to delete'))break;S.stays=S.stays.filter(x=>x.id!==ui.form.id);closeDlg();commit();break}
+    case 'delete-stay':{if(!arm('del',b,'Click again to delete'))break;S.stays=S.stays.filter(x=>x.id!==ui.form.id);dropCost('s:'+ui.form.id);closeDlg();commit();break}
     case 'xfer-mode':setXfer(b.dataset.day,'tmode',b.dataset.mode);break;
     case 'xfer-when':setXfer(b.dataset.day,'twhen',b.dataset.when);break;
     case 'toggle-travel':S.view.hideTravel=!S.view.hideTravel;save();closeQuick(true);$('panel').classList.toggle('hide-travel',!!S.view.hideTravel);b.setAttribute('aria-pressed',!S.view.hideTravel);break;
@@ -4884,7 +4907,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291241"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291243"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -4989,7 +5012,7 @@ function openBooking(b){
   openDlg('<h2>'+(b?'Edit booking':'Add booking')+'</h2>'+
     '<div class="field"><span>Type</span><div class="pick" id="f-bt">'+BTYPES.map(t=>'<button type="button" class="chip" style="--tc:'+t.color+'" data-act="pick-btype" data-type="'+t.id+'" aria-pressed="'+(ui.form.type===t.id)+'">'+t.icon+' '+t.label+'</button>').join('')+'</div><div class="modehint">Hotels come from your stays in the itinerary.</div></div>'+
     '<div class="field"><label for="f-bn">Name</label><input class="inp" id="f-bn" value="'+esc(b?b.title:'')+'" placeholder="e.g. Flight to Lisbon" autocomplete="off"></div>'+
-    '<div class="field bkwhen" id="f-bwhen">'+bkWhenHtml(ui.form)+'</div>'+
+    '<div class="field bkwhen" id="f-bwhen">'+bkWhenHtml(ui.form)+'</div>'+costField(b?'b:'+b.id:null)+
     '<div class="field"><label for="f-bc">Confirmation code</label><input class="inp mono" id="f-bc" value="'+esc(b?b.code:'')+'" placeholder="Optional" autocomplete="off"></div>'+
     '<div class="field"><label for="f-bo">Notes</label><textarea class="inp" id="f-bo" placeholder="Seats, terminal, what to bring">'+esc(b?b.notes:'')+'</textarea></div>'+
     '<p class="err" id="f-err" hidden></p><div class="dlg-acts">'+(b?'<button class="btn danger" data-act="delete-booking">Delete</button>':'')+'<span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save-booking">'+(b?'Save':'Add booking')+'</button></div>');
@@ -5001,11 +5024,13 @@ function saveBooking(){
   bkReadWhen();const v=f.v,w=BK_WHEN[f.type]||BK_WHEN.other;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||''))return err('Pick a date.');
   const sp=bkSpan(v,f.type);if(sp!=null&&sp<0)return err('The end is before the start. Check the dates and times.');
+  if(costBad())return err('Enter the cost as a number, like 240 or 89.50.');
   let b=S.bookings.find(x=>x.id===f.id);if(!b){b={id:uid('b')};S.bookings.push(b)}
   const o={type:f.type,title,date:v.date,day:dayForDate(v.date),time:v.time||'',code:$('f-bc').value.trim(),notes:$('f-bo').value.trim()};
   if(w[1]&&(v.end||(v.endDate&&v.endDate!==v.date))){o.end=v.end||'';o.endDate=v.endDate||v.date}else{o.end='';o.endDate=''}
   if(f.type==='flight'){o.tz=v.tz||'';o.endTz=o.end?v.endTz||'':''}else{o.tz='';o.endTz=''}
   Object.keys(o).forEach(k=>{if(o[k]==='')delete b[k];else b[k]=o[k]});
+  saveCost('b:'+b.id,title,BK_CAT[f.type]||'other',o.day);
   closeDlg();commit();
 }
 // One line for the Bookings list: "6:00 pm PST → lands 9:00 am (+1) CET · 10 h"
@@ -5236,10 +5261,11 @@ document.addEventListener('click',e=>{
     case 'pick-btype':{bkReadWhen();ui.form.type=b.dataset.type;document.querySelectorAll('#f-bt [data-type]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.type===ui.form.type));
       const w=$('f-bwhen');if(w){w.innerHTML=bkWhenHtml(ui.form);updBdur()}break}
     case 'save-booking':saveBooking();break;
-    case 'delete-booking':if(!arm('del',b,'Click again to delete'))break;S.bookings=S.bookings.filter(x=>x.id!==ui.form.id);closeDlg();commit();break;
+    case 'delete-booking':if(!arm('del',b,'Click again to delete'))break;S.bookings=S.bookings.filter(x=>x.id!==ui.form.id);dropCost('b:'+ui.form.id);closeDlg();commit();break;
     case 'add-expense':openExpense(null);break;
     case 'edit-expense':{const x=S.expenses.find(y=>y.id===b.dataset.id);if(x)openExpense(x);break}
     case 'pick-xcat':ui.form.cat=b.dataset.cat;document.querySelectorAll('#f-xc [data-cat]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.cat===ui.form.cat));break;
+    case 'pick-cpaid':ui.form.costPaid=b.dataset.v==='1';document.querySelectorAll('#f-cpaid [data-v]').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.v==='1')===ui.form.costPaid));break;
     case 'pick-xpaid':ui.form.paid=b.dataset.v==='1';document.querySelectorAll('#f-xp [data-v]').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.v==='1')===ui.form.paid));break;
     case 'save-expense':saveExpense();break;
     case 'delete-expense':if(!arm('del',b,'Click again to delete'))break;S.expenses=S.expenses.filter(x=>x.id!==ui.form.id);closeDlg();commit();break;
