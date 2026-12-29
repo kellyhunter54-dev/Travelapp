@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291156"></script>
+<script src="config.js?v=202612291205"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -237,7 +237,7 @@ path.rt-transit{stroke:var(--transit)}
 .jdur.bad{color:#DC2626}
 .jr-d{font-size:11px;color:var(--muted);font-family:var(--f-mono)}
 .jr-line em{position:absolute;left:50%;top:9px;translate:-50% 0;font-style:normal;font-size:10.5px;color:var(--muted);white-space:nowrap;font-family:var(--f-mono)}
-.dial{position:fixed;z-index:3000;background:var(--surface);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 0 1px var(--line);padding:14px;display:grid;gap:12px}
+.dial{position:fixed;z-index:6000;background:var(--surface);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 0 1px var(--line);padding:14px;display:grid;gap:12px}
 .dial-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dial-read{display:flex;align-items:center;gap:2px;font-family:var(--f-mono);font-size:30px;font-weight:600;color:var(--muted)}
 .dial-read button{border:0;background:none;font:inherit;color:inherit;padding:2px 8px;border-radius:10px;transition:background-color .15s ease,color .15s ease}
@@ -269,7 +269,7 @@ path.rt-transit{stroke:var(--transit)}
 .leg.flash .legmode{animation:legFlash .9s ease}
 @keyframes legFlash{0%{background:color-mix(in srgb,var(--dc) 30%,var(--surface))}100%{background:transparent}}
 /* Quick mode menu */
-.qmenu{position:fixed;z-index:4000;width:248px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px rgba(10,20,16,.2),0 2px 6px rgba(10,20,16,.08);padding:6px;transform-origin:var(--ox,16px) var(--oy,0);animation:qIn .2s var(--ease,ease) both}
+.qmenu{position:fixed;z-index:5500;width:248px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px rgba(10,20,16,.2),0 2px 6px rgba(10,20,16,.08);padding:6px;transform-origin:var(--ox,16px) var(--oy,0);animation:qIn .2s var(--ease,ease) both}
 .qmenu.closing{animation:qOut .14s ease forwards}
 @keyframes qIn{from{opacity:0;scale:.94;translate:0 -4px}}
 @keyframes qOut{to{opacity:0;scale:.96}}
@@ -284,10 +284,14 @@ path.rt-transit{stroke:var(--transit)}
 .qopt[aria-checked="true"] .qt{color:color-mix(in srgb,var(--dc) 82%,var(--fg))}
 .pop .qopt{padding:7px 6px}
 .legline{width:24px;height:24px;display:flex;justify-content:center;flex:none}
-.legline::before{content:"";border-left:2.5px dotted var(--dc);height:100%}
-.legline.transit::before,.legline.car::before{border-left-style:solid}
-.legline.bike::before{border-left-style:dashed}
-.legline.plane::before{border-left:4px double var(--dc)}
+.leg .legline{height:auto;align-self:stretch;min-height:24px;position:relative}
+.leg .legline::before{position:absolute;top:-7px;bottom:-7px;left:50%;translate:-50% 0;height:auto;margin:0}
+#panel:not(.hide-travel) .leg{overflow:visible}
+.legline::before{content:"";width:4px;height:calc(100% - 4px);margin:2px 0;background:var(--dc);border-radius:2px;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Ccircle cx='2' cy='2' r='1.7'/%3E%3C/svg%3E") center top/4px 7px no-repeat round;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='8'%3E%3Ccircle cx='2' cy='2' r='2'/%3E%3C/svg%3E") center top/4px 7px no-repeat round}
+.legline.transit::before,.legline.car::before{width:3.5px;-webkit-mask:none;mask:none}
+.legline.bike::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='11'%3E%3Cline x1='2' y1='2' x2='2' y2='6' stroke='black' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E") center top/4px 11px no-repeat round;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='11'%3E%3Cline x1='2' y1='2' x2='2' y2='6' stroke='black' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E") center top/4px 11px no-repeat round}
+.legline.plane::before{width:7px;border-radius:0;-webkit-mask:linear-gradient(90deg,#000 0 2.5px,transparent 2.5px 4.5px,#000 4.5px);mask:linear-gradient(90deg,#000 0 2.5px,transparent 2.5px 4.5px,#000 4.5px)}
 .legt{font-family:var(--f-mono);font-size:11.5px;margin-left:auto;white-space:nowrap}
 .hrow{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 4px;border-radius:9px;transition:background-color .18s ease,scale .25s var(--ease,ease);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hrow.pressing{scale:.97;background:var(--surface-2)}
@@ -4847,7 +4851,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291156"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291205"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -4945,6 +4949,33 @@ function saveNewTrip(){
   gtoast('Created '+name);
   setTimeout(()=>{if(S.id===t.id&&!ui.dlg)openSearch('city',{})},450);
 }
+// Turn a shared itinerary (the read-only link's data) into a trip of your own
+function tripFromShare(T){
+  if(!T||!Array.isArray(T.d)||!T.d.length||!Array.isArray(T.c))throw 0;
+  const cities=T.c.map(c=>c&&c[0]?{id:uid('c'),name:String(c[0]).slice(0,80),country:String(c[1]||'').slice(0,60)}:{id:uid('c'),name:'No city yet',country:'',ph:true});
+  const tagFor=ic=>{const t=ic&&TAGS.find(x=>x.icon===ic);return t?t.id:(TAGS[0]||{}).id||''};
+  const r15=m=>Math.round(m/15)*15,days=[],places=[],notes=[];
+  T.d.forEach((D,i)=>{const c=cities[D.c]||cities[0],st=Array.isArray(D.st)?D.st:[];
+    const first=st.length?+st[0][1]:NaN,start=isNaN(first)?540:Math.max(0,r15(first-20));
+    const d={id:uid('d'),city:c.id,start:String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0')};days.push(d);
+    st.forEach((x,k)=>{const lat=+x[3],lng=+x[4];if(!isFinite(lat)||!isFinite(lng))return;
+      const nx=st[k+1],gap=nx?(+nx[1])-(+x[1]):NaN,stay=isNaN(gap)?60:Math.min(600,Math.max(15,r15(gap-15)));
+      const p={id:uid('p'),name:String(x[0]||'Stop').slice(0,120),lat,lng,tag:tagFor(x[2]),day:d.id,main:true,order:k+1,stay,notes:String(x[5]||'').slice(0,400)};
+      if(x[6])p.gid=String(x[6]);places.push(p)});
+    if(D.h)notes.push('Night '+(i+1)+': '+D.h)});
+  const used=cities.filter(c=>days.some(d=>d.city===c.id));
+  const t={id:uid('trip'),trip:{name:String(T.n||'Shared trip').slice(0,80),start:/^\d{4}-\d{2}-\d{2}$/.test(T.s||'')?T.s:new Date().toISOString().slice(0,10)},
+    cities:used.length?used:cities.slice(0,1),days,tags:TAGS,places,stays:[],
+    view:{day:'all',mainOnly:false,hidden:[],basemap:SET.map||'illustrated',collapsed:[]},currency:SET.currency||'EUR',
+    notes:'Added from a shared link'+(T.at?' (shared '+T.at+')':'')+'.'+(notes.length?'\n\nHotels from the shared trip:\n'+notes.join('\n'):'')};
+  normalize(t);return t}
+function importPendingShare(){
+  let raw=null;try{raw=localStorage.getItem('waypoint-import');if(raw)localStorage.removeItem('waypoint-import')}catch(e){}
+  try{if(/[?&]import=1/.test(location.search))history.replaceState(null,'',location.pathname)}catch(e){}
+  if(!raw)return;
+  try{const t=tripFromShare(JSON.parse(raw));STORE.trips[t.id]=t;openTrip(t.id,'plan');
+    gtoast('Added \u201c'+t.trip.name+'\u201d to your trips. It\u2019s yours to change now.')}
+  catch(e){gtoast('That shared trip couldn\u2019t be added.')}}
 function openTrip(id,view){
   if(!STORE.trips[id])return;
   save();S=STORE.trips[id];normalize(S);STORE.current=id;ui.open=null;ui.armed=null;ui.prevLegs=new Set();
@@ -5122,6 +5153,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 applyTheme();applyMotion();applyFont();applyPins();renderRail();
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
+importPendingShare();
 sheetInit();appSetup();
 if(window.GFAIL&&gCfg()&&gCfg().on)setTimeout(()=>toast(window.GFAIL==='limit'?'You\u2019ve reached today\u2019s Google Maps limit, so the built-in map is showing until tomorrow.':window.GFAIL==='offline'||window.GFAIL==='timeout'?'You\u2019re offline, so the built-in map is showing.':'Google Maps couldn\u2019t load, so the built-in map is showing. Check Settings > Google Maps.'),800);
 if(window.GAUTHFAIL)window.onGoogleAuthFail();
@@ -5167,6 +5199,10 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
   .sv-empty{color:var(--muted);font-size:13.5px;padding:4px 0}
   .sv-tr{display:flex;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px}
   .sv-tr .i{font-size:20px}.sv-tr b{display:block}.sv-tr small{color:var(--muted);font-size:13px}
+  .sv-acts{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:16px}.sv-acts small{color:var(--muted);font-size:12.5px;max-width:340px}
+  .sv-imp{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 14.5px/1 var(--f);padding:12px 16px;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .15s ease,filter .15s ease}
+  .sv-imp:hover{filter:brightness(1.06)}.sv-imp:active{transform:scale(.97)}.sv-imp svg{width:17px;height:17px}
+  @media (prefers-color-scheme:dark){.sv-imp{color:#0F1513}}
   .sv-foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
   .sv-bad{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;margin-top:40px;text-align:center}`;
   document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
@@ -5197,7 +5233,8 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
     if(D.h&&!cur.hotels.includes(D.h))cur.hotels.push(D.h)});
   const last=T.d.length-1,cities=groups.map(g=>cityName(g.c)).filter((v,i,a)=>v&&a.indexOf(v)===i);
   let h='<div class="sv"><header class="sv-top"><div class="sv-eye">Trip itinerary</div><h1>'+esc(T.n)+'</h1><div class="sv-meta">'+fd(dateOf(0),{month:'short',day:'numeric'})+' to '+fd(dateOf(last),{month:'short',day:'numeric',year:'numeric'})+' · '+T.d.length+' day'+(T.d.length===1?'':'s')+' · '+cities.length+' cit'+(cities.length===1?'y':'ies')+'</div>'+
-    '<div class="sv-route">'+cities.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div></header>';
+    '<div class="sv-route">'+cities.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>'+
+    '<div class="sv-acts"><button type="button" class="sv-imp" id="sv-imp"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v9M6 9l4 4 4-4M4 16h12"/></svg>Add to my trips</button><small>Makes your own copy you can edit. The person who shared it won’t see your changes.</small></div></header>';
   groups.forEach(g=>{
     if(g.before)h+=g.before;
     h+='<section class="sv-city"><div class="sv-ch"><h2>'+esc(cityName(g.c))+'</h2><small>'+fd(dateOf(g.first),{month:'short',day:'numeric'})+(g.last>g.first?' to '+fd(dateOf(g.last),{month:'short',day:'numeric'}):'')+'</small></div>'+
@@ -5206,6 +5243,9 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
     h+='</section>'});
   h+='<div class="sv-foot">Shared from Waypoint'+(T.at?' on '+fd(new Date(T.at+'T12:00:00'),{month:'short',day:'numeric',year:'numeric'}):'')+'. Times are estimates.</div></div>';
   document.body.innerHTML=h;document.body.className='';
+  const ib=document.getElementById('sv-imp');if(ib)ib.addEventListener('click',()=>{
+    try{localStorage.setItem('waypoint-import',JSON.stringify(T))}catch(e){ib.textContent='Couldn’t save on this device';return}
+    location.href=location.pathname+'?import=1'});
 })();
 </script>
 <script>
