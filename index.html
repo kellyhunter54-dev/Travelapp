@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291205"></script>
+<script src="config.js?v=202612291212"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -233,6 +233,11 @@ path.rt-transit{stroke:var(--transit)}
 .tclock:hover{background:var(--line);color:var(--fg)}
 .tclock svg{width:18px;height:18px}
 .dtrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px}
+.bkwhen{gap:12px}
+.bkw{display:grid;gap:6px}
+.bkw-h{display:flex;align-items:baseline;gap:8px}.bkw-h span{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.bkw-h small{font-size:11.5px;color:var(--muted)}
+.tzsel{font-size:13.5px}
+#f-bdur:empty{display:none}
 .jdur{display:block;margin-top:5px;font-size:12px;color:var(--muted)}
 .jdur.bad{color:#DC2626}
 .jr-d{font-size:11px;color:var(--muted);font-family:var(--f-mono)}
@@ -4661,12 +4666,13 @@ function budgetBar(bs,compact){
 }
 
 function allBookings(){
-  const out=S.bookings.map(b=>{const t=btOf(b.type);return {kind:'b',id:b.id,title:b.title,day:b.day,time:b.time,code:b.code,notes:b.notes,icon:t.icon,color:t.color,label:t.label,ord:dayOrder(b.day)*10000+(b.time?+b.time.replace(':',''):0)}});
+  const out=S.bookings.map(b=>{const t=btOf(b.type),d=bkDate(b),di=isoDiff(d,S.trip.start),inTrip=di>=0&&di<S.days.length,day=inTrip?S.days[di].id:'x'+d;
+    return {kind:'b',id:b.id,title:b.title,day,time:b.time,meta:bkMeta(b),code:b.code,notes:b.notes,icon:t.icon,color:t.color,label:t.label,ord:(inTrip?di:di<0?-1+di/1e3:1e4+di/1e3)*10000+(b.time?+b.time.replace(':',''):0)}});
   S.places.forEach(p=>{if(!p.jr||!p.day)return;const k=JK[p.jr.kind]||JK.flight,day=p.day;
     out.push({kind:'j',id:p.id,title:jrTitle(p),day,time:p.jr.dep||'',code:p.jr.code||'',notes:jrBits(p.jr,isoOf(dayDate(dayIdx(day)))).join(' · '),icon:k.icon,color:k.color,label:k.label,ord:dayOrder(day)*10000+(p.jr.dep?+p.jr.dep.replace(':',''):0)})});
   S.days.forEach(d=>{const j=d.cjr;if(!j)return;const k=JK[j.kind]||JK.flight;
     out.push({kind:'c',id:d.id,title:jrTitle({jr:j},cityPair(d.id)),day:d.id,time:j.dep||'',code:j.code||'',notes:jrBits(j,isoOf(dayDate(dayIdx(d.id)))).join(' · '),icon:k.icon,color:k.color,label:k.label,ord:dayOrder(d.id)*10000+(j.dep?+j.dep.replace(':',''):0)})});
-  S.stays.forEach(st=>{const day=st.ci<0?'before':S.days[st.ci]?S.days[st.ci].id:'after';out.push({kind:'s',id:st.id,title:st.name,day,time:'15:00',code:'',notes:nightsText(st)+(st.notes?'. '+st.notes:''),icon:'🛏️',color:'#6366F1',label:'Hotel',ord:dayOrder(day)*10000+1500})});
+  S.stays.forEach(st=>{const inTrip=!!S.days[st.ci],day=inTrip?S.days[st.ci].id:'x'+isoOf(dayDate(st.ci));out.push({kind:'s',id:st.id,title:st.name,day,time:'15:00',code:'',notes:nightsText(st)+(st.notes?'. '+st.notes:''),icon:'🛏️',color:'#6366F1',label:'Hotel',ord:(inTrip?st.ci:st.ci<0?-1+st.ci/1e3:1e4+st.ci/1e3)*10000+1500})});
   return out.sort((a,b)=>a.ord-b.ord);
 }
 function pgBookings(){
@@ -4675,10 +4681,11 @@ function pgBookings(){
   if(!all.length)return h+'<section class="card"><p class="empty">Add flights, trains, tickets and table reservations to keep confirmation codes in one place.</p></section>';
   const groups=[];all.forEach(x=>{const k=x.day||'';let g=groups.find(g=>g.k===k);if(!g){g={k,items:[]};groups.push(g)}g.items.push(x)});
   groups.forEach(g=>{
-    const dc=g.k&&g.k!=='before'&&g.k!=='after'?dayColor(g.k):'var(--muted)';
-    h+='<section class="bgroup" style="--dc:'+dc+'"><h3 class="bg-h"><i class="dot"></i>'+esc(dayLabel(g.k))+'</h3><div class="blist">'+g.items.map(x=>
+    const xd=g.k[0]==='x'?g.k.slice(1):null,dc=g.k&&!xd&&g.k!=='before'&&g.k!=='after'?dayColor(g.k):'var(--muted)';
+    const gl=xd?fmtIso(xd,{weekday:'short',month:'short',day:'numeric'})+' · '+(isoDiff(xd,S.trip.start)<0?'before the trip':'after the trip'):dayLabel(g.k);
+    h+='<section class="bgroup" style="--dc:'+dc+'"><h3 class="bg-h"><i class="dot"></i>'+esc(gl)+'</h3><div class="blist">'+g.items.map(x=>
       '<div class="bk"><span class="bico" style="--bc:'+x.color+'">'+x.icon+'</span><div class="bk-main"><div class="bk-top"><b>'+esc(x.title)+'</b><span class="bk-type">'+esc(x.label)+'</span></div>'+
-      '<div class="bk-meta">'+(x.time?'<span class="mono">'+(x.kind==='s'?'Check-in ':x.kind==='j'||x.kind==='c'?'Departs ':'')+clock24(x.time)+'</span>':'')+(x.notes?'<span>'+esc(x.notes)+'</span>':'')+'</div></div>'+
+      '<div class="bk-meta">'+(x.meta!=null?(x.meta?'<span class="mono">'+esc(x.meta)+'</span>':''):x.time?'<span class="mono">'+(x.kind==='s'?'Check-in ':x.kind==='j'||x.kind==='c'?'Departs ':'')+clock24(x.time)+'</span>':'')+(x.notes?'<span>'+esc(x.notes)+'</span>':'')+'</div></div>'+
       (x.code?'<button class="code" data-act="copy-code" data-code="'+esc(x.code)+'" title="Copy confirmation code"><span class="mono">'+esc(x.code)+'</span>'+ico('<rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/>')+'</button>':'')+
       '<button class="ib" data-act="'+(x.kind==='s'?'edit-stay" data-stay="':x.kind==='j'?'edit" data-id="':x.kind==='c'?'ctr-edit" data-day="':'edit-booking" data-id="')+x.id+'" aria-label="Edit '+esc(x.title)+'">'+SVG.edit+'</button></div>').join('')+'</div></section>';
   });
@@ -4851,7 +4858,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291205"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291212"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -4903,22 +4910,85 @@ function saveExpense(){
   let e=S.expenses.find(x=>x.id===f.id);if(!e){e={id:uid('e')};S.expenses.push(e)}
   Object.assign(e,{title,amount:Math.round(amount*100)/100,cat:f.cat,day:$('f-xd').value,paid:f.paid});closeDlg();commit();
 }
+/* ---------- time zones (for flights) ---------- */
+const TZ_COUNTRY={'portugal':'Europe/Lisbon','spain':'Europe/Madrid','france':'Europe/Paris','germany':'Europe/Berlin','netherlands':'Europe/Amsterdam','belgium':'Europe/Brussels','italy':'Europe/Rome','switzerland':'Europe/Zurich','austria':'Europe/Vienna','czechia':'Europe/Prague','czech republic':'Europe/Prague','poland':'Europe/Warsaw','hungary':'Europe/Budapest','denmark':'Europe/Copenhagen','sweden':'Europe/Stockholm','norway':'Europe/Oslo','finland':'Europe/Helsinki','iceland':'Atlantic/Reykjavik','ireland':'Europe/Dublin','united kingdom':'Europe/London','uk':'Europe/London','england':'Europe/London','scotland':'Europe/London','greece':'Europe/Athens','croatia':'Europe/Zagreb','slovenia':'Europe/Ljubljana','turkey':'Europe/Istanbul','türkiye':'Europe/Istanbul','morocco':'Africa/Casablanca','egypt':'Africa/Cairo','south africa':'Africa/Johannesburg','kenya':'Africa/Nairobi','united arab emirates':'Asia/Dubai','uae':'Asia/Dubai','israel':'Asia/Jerusalem','india':'Asia/Kolkata','thailand':'Asia/Bangkok','vietnam':'Asia/Ho_Chi_Minh','cambodia':'Asia/Phnom_Penh','laos':'Asia/Vientiane','malaysia':'Asia/Kuala_Lumpur','singapore':'Asia/Singapore','indonesia':'Asia/Jakarta','philippines':'Asia/Manila','china':'Asia/Shanghai','hong kong':'Asia/Hong_Kong','taiwan':'Asia/Taipei','south korea':'Asia/Seoul','korea':'Asia/Seoul','japan':'Asia/Tokyo','australia':'Australia/Sydney','new zealand':'Pacific/Auckland','fiji':'Pacific/Fiji','canada':'America/Vancouver','united states':'America/Los_Angeles','usa':'America/Los_Angeles','mexico':'America/Mexico_City','costa rica':'America/Costa_Rica','cuba':'America/Havana','colombia':'America/Bogota','peru':'America/Lima','chile':'America/Santiago','argentina':'America/Argentina/Buenos_Aires','brazil':'America/Sao_Paulo'};
+const HOME_TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}})();
+let TZ_ALL=null;
+function tzList(){if(TZ_ALL)return TZ_ALL;try{TZ_ALL=Intl.supportedValuesOf('timeZone')}catch(e){TZ_ALL=[]}
+  if(!TZ_ALL.length)TZ_ALL=[...new Set(Object.values(TZ_COUNTRY).concat([HOME_TZ,'UTC']))].sort();return TZ_ALL}
+// The moment a wall-clock time happens in a time zone (ms since 1970), or null
+function tzUtc(tz,iso,hm){if(!tz||!/^\d{4}-\d{2}-\d{2}$/.test(iso||'')||!/^\d{2}:\d{2}$/.test(hm||''))return null;
+  try{const [y,mo,d]=iso.split('-').map(Number),[h,mi]=hm.split(':').map(Number),want=Date.UTC(y,mo-1,d,h,mi);let t=want;
+    const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    for(let k=0;k<3;k++){const p=f.formatToParts(new Date(t)),g=x=>+p.find(q=>q.type===x).value;t+=want-Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'))}
+    return t}catch(e){return null}}
+// Short name for a zone on a date, like PST or GMT+2
+function tzAbbr(tz,iso){try{const d=iso?new Date(iso+'T12:00:00Z'):new Date();
+  const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'short'}).formatToParts(d).find(x=>x.type==='timeZoneName');return p?p.value:tz}catch(e){return tz}}
+const tzCity=tz=>String(tz||'').split('/').pop().replace(/_/g,' ');
+// The usual zone for the city you're in on a date (home before the trip)
+function tzForDate(iso,side){const i=iso?isoDiff(iso,S.trip.start):0;
+  if(i<0)return side==='arr'?tzForCity(S.days[0]&&S.days[0].city)||HOME_TZ:HOME_TZ;
+  if(i>=S.days.length)return side==='arr'?HOME_TZ:tzForCity(S.days[S.days.length-1].city)||HOME_TZ;
+  return tzForCity(S.days[i].city)||HOME_TZ}
+function tzForCity(cid){const c=S.cities.find(x=>x.id===cid);if(!c||c.ph)return null;return TZ_COUNTRY[String(c.country||guessCountry(c.name)||'').trim().toLowerCase()]||null}
+function tzOptions(sel,iso){const all=tzList(),seen=new Set(),sug=[];
+  const add=z=>{if(z&&!seen.has(z)&&(all.includes(z)||z===HOME_TZ)){seen.add(z);sug.push(z)}};
+  add(sel);add(HOME_TZ);S.cities.forEach(c=>add(tzForCity(c.id)));
+  const opt=z=>'<option value="'+esc(z)+'"'+(z===sel?' selected':'')+'>'+esc(tzCity(z)+' · '+tzAbbr(z,iso)+(z===HOME_TZ?' (your time)':''))+'</option>';
+  return '<optgroup label="Suggested">'+sug.map(opt).join('')+'</optgroup><optgroup label="All time zones">'+all.filter(z=>!seen.has(z)).map(z=>'<option value="'+esc(z)+'">'+esc(z.replace(/_/g,' ')+' · '+tzAbbr(z,iso))+'</option>').join('')+'</optgroup>'}
+// The date a booking happens on: its own date, or its trip day's date
+function bkDate(b){if(b.date)return b.date;const i=b.day?dayIdx(b.day):-1;return i>=0?isoOf(dayDate(i)):b.day==='after'?isoOf(dayDate(S.days.length)):b.day==='before'?isoAdd(S.trip.start,-1):S.trip.start}
+function dayForDate(iso){const i=isoDiff(iso,S.trip.start);return i<0?'before':i>=S.days.length?'after':S.days[i].id}
+// What the times are called for each kind of booking
+const BK_WHEN={flight:['Departs','Lands',true],train:['Departs','Arrives',true],car:['Pick-up','Return',true],tickets:['Starts','Ends',false],table:['Time',null,false],other:['Starts','Ends',false]};
+function bkWhenHtml(f){const w=BK_WHEN[f.type]||BK_WHEN.other,tz=f.type==='flight',v=f.v;
+  const block=(k,label,date,time,zone,opt)=>'<div class="bkw"><div class="bkw-h"><span>'+label+'</span>'+(opt?'<small>optional</small>':'')+'</div>'+
+    '<div class="dtrow"><input class="inp" type="date" id="f-b'+k+'d" value="'+esc(date||'')+'" aria-label="'+esc(label)+' date">'+tfield('f-b'+k+'t',time||'',label+' time')+'</div>'+
+    (tz?'<select class="inp tzsel" id="f-b'+k+'z" aria-label="'+esc(label)+' time zone">'+tzOptions(zone,date)+'</select>':'')+'</div>';
+  return block('s',w[0],v.date,v.time,v.tz,false)+(w[1]?block('e',w[1],v.endDate,v.end,v.endTz,!w[2]):'')+'<small class="jdur" id="f-bdur" aria-live="polite"></small>'}
+function bkReadWhen(){const f=ui.form,v=f.v,g=id=>{const el=$(id);return el?el.value:null};
+  if(g('f-bsd')!=null)v.date=g('f-bsd');if($('f-bst'))v.time=tval('f-bst');if(g('f-bsz')!=null)v.tz=g('f-bsz');
+  if(g('f-bed')!=null)v.endDate=g('f-bed');if($('f-bet'))v.end=tval('f-bet');if(g('f-bez')!=null)v.endTz=g('f-bez')}
+function bkSpan(v,type){if(!v.time||!v.end||!v.date)return null;const ed=v.endDate||v.date;
+  if(type==='flight'&&v.tz&&v.endTz){const a=tzUtc(v.tz,v.date,v.time),b=tzUtc(v.endTz,ed,v.end);return a==null||b==null?null:Math.round((b-a)/60000)}
+  return toMin(v.end)-toMin(v.time)+1440*isoDiff(ed,v.date)}
+function updBdur(){const el=$('f-bdur');if(!el||!ui.form)return;bkReadWhen();const f=ui.form,sp=bkSpan(f.v,f.type);
+  el.classList.toggle('bad',sp!=null&&sp<0);
+  el.textContent=sp==null?'':sp<0?'That ends before it starts. Check the dates and times.':(f.type==='car'?'Rental for ':f.type==='flight'?'Flight time ':'Takes ')+durLong(sp)+(f.type==='flight'?' (time zones included)':'')}
 function openBooking(b){
-  ui.dlg='booking';ui.form={id:b?b.id:null,type:b?b.type:'tickets'};
+  const date=b?bkDate(b):S.trip.start;
+  ui.dlg='booking';ui.form={id:b?b.id:null,type:b?b.type:'tickets',v:{date,time:b?b.time||'':'',tz:b&&b.tz||tzForDate(date,'dep'),endDate:b&&b.endDate||'',end:b&&b.end||'',endTz:b&&b.endTz||''}};
+  if(!ui.form.v.endTz)ui.form.v.endTz=tzForDate(ui.form.v.endDate||date,'arr');
   openDlg('<h2>'+(b?'Edit booking':'Add booking')+'</h2>'+
     '<div class="field"><span>Type</span><div class="pick" id="f-bt">'+BTYPES.map(t=>'<button type="button" class="chip" style="--tc:'+t.color+'" data-act="pick-btype" data-type="'+t.id+'" aria-pressed="'+(ui.form.type===t.id)+'">'+t.icon+' '+t.label+'</button>').join('')+'</div><div class="modehint">Hotels come from your stays in the itinerary.</div></div>'+
     '<div class="field"><label for="f-bn">Name</label><input class="inp" id="f-bn" value="'+esc(b?b.title:'')+'" placeholder="e.g. Flight to Lisbon" autocomplete="off"></div>'+
-    '<div class="dt-grid2"><div class="field"><label for="f-bd">Day</label><select class="inp" id="f-bd">'+dayOptions(b?b.day:(S.days[0]||{}).id,false)+'</select></div><div class="field"><label for="f-bh">Time</label>'+tfield('f-bh',b?b.time:'','Time')+'</div></div>'+
+    '<div class="field bkwhen" id="f-bwhen">'+bkWhenHtml(ui.form)+'</div>'+
     '<div class="field"><label for="f-bc">Confirmation code</label><input class="inp mono" id="f-bc" value="'+esc(b?b.code:'')+'" placeholder="Optional" autocomplete="off"></div>'+
     '<div class="field"><label for="f-bo">Notes</label><textarea class="inp" id="f-bo" placeholder="Seats, terminal, what to bring">'+esc(b?b.notes:'')+'</textarea></div>'+
     '<p class="err" id="f-err" hidden></p><div class="dlg-acts">'+(b?'<button class="btn danger" data-act="delete-booking">Delete</button>':'')+'<span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save-booking">'+(b?'Save':'Add booking')+'</button></div>');
+  updBdur();
 }
 function saveBooking(){
-  const f=ui.form,title=$('f-bn').value.trim();
-  if(!title){$('f-err').textContent='Give the booking a name.';$('f-err').hidden=false;return}
+  const f=ui.form,title=$('f-bn').value.trim(),err=m=>{$('f-err').textContent=m;$('f-err').hidden=false};
+  if(!title)return err('Give the booking a name.');
+  bkReadWhen();const v=f.v,w=BK_WHEN[f.type]||BK_WHEN.other;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||''))return err('Pick a date.');
+  const sp=bkSpan(v,f.type);if(sp!=null&&sp<0)return err('The end is before the start. Check the dates and times.');
   let b=S.bookings.find(x=>x.id===f.id);if(!b){b={id:uid('b')};S.bookings.push(b)}
-  Object.assign(b,{type:f.type,title,day:$('f-bd').value,time:tval('f-bh'),code:$('f-bc').value.trim(),notes:$('f-bo').value.trim()});closeDlg();commit();
+  const o={type:f.type,title,date:v.date,day:dayForDate(v.date),time:v.time||'',code:$('f-bc').value.trim(),notes:$('f-bo').value.trim()};
+  if(w[1]&&(v.end||(v.endDate&&v.endDate!==v.date))){o.end=v.end||'';o.endDate=v.endDate||v.date}else{o.end='';o.endDate=''}
+  if(f.type==='flight'){o.tz=v.tz||'';o.endTz=o.end?v.endTz||'':''}else{o.tz='';o.endTz=''}
+  Object.keys(o).forEach(k=>{if(o[k]==='')delete b[k];else b[k]=o[k]});
+  closeDlg();commit();
 }
+// One line for the Bookings list: "6:00 pm PST → lands 9:00 am (+1) CET · 10 h"
+function bkMeta(b){const w=BK_WHEN[b.type]||BK_WHEN.other,d=bkDate(b),a=[];
+  if(b.time)a.push((w[1]?w[0]+' ':'')+clock24(b.time)+(b.tz?' '+tzCity(b.tz)+' time':''));
+  if(b.end||b.endDate){const ed=b.endDate||d,n=isoDiff(ed,d);
+    a.push(w[1].toLowerCase()+' '+(b.end?clock24(b.end):'')+(n>0&&n<3&&b.end?' (+'+n+')':n!==0?' '+fmtIso(ed):'')+(b.endTz&&b.end?' '+tzCity(b.endTz)+' time':''))}
+  const sp=bkSpan({date:d,time:b.time,end:b.end,endDate:b.endDate,tz:b.tz,endTz:b.endTz},b.type);
+  return a.join(' \u2192 ')+(sp!=null&&sp>0&&a.length>1?' \u00b7 '+durLong(sp):'')}
 function openNewTrip(){
   ui.dlg='trip';ui.form={};
   const t=new Date();t.setDate(t.getDate()+30);const iso=t.toISOString().slice(0,10);t.setDate(t.getDate()+6);const isoEnd=t.toISOString().slice(0,10);ui.form={a:iso,span:7};
@@ -5022,7 +5092,8 @@ document.addEventListener('click',e=>{
     case 'copy-code':copyText(b.dataset.code,'Copied '+b.dataset.code);break;
     case 'add-booking':openBooking(null);break;
     case 'edit-booking':{const x=S.bookings.find(y=>y.id===b.dataset.id);if(x)openBooking(x);break}
-    case 'pick-btype':ui.form.type=b.dataset.type;document.querySelectorAll('#f-bt [data-type]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.type===ui.form.type));break;
+    case 'pick-btype':{bkReadWhen();ui.form.type=b.dataset.type;document.querySelectorAll('#f-bt [data-type]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.type===ui.form.type));
+      const w=$('f-bwhen');if(w){w.innerHTML=bkWhenHtml(ui.form);updBdur()}break}
     case 'save-booking':saveBooking();break;
     case 'delete-booking':if(!arm('del',b,'Click again to delete'))break;S.bookings=S.bookings.filter(x=>x.id!==ui.form.id);closeDlg();commit();break;
     case 'add-expense':openExpense(null);break;
@@ -5109,6 +5180,12 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.sopt&&ui.dlg==='share'){ui.form[t.dataset.sopt]=t.checked;ui.form.url=null;const f=$('f-slink');if(f)f.value='Making link\u2026';makeShareLink();return}
   if(t.id==='pin-other-c'||t.id==='pin-icon-c'){pinCfg();SET[t.id==='pin-other-c'?'pinOther':'pinIcon']=t.value.toUpperCase();saveSet();applyPins();renderPage(false);return}
   if(t.id==='f-cdays'&&ui.dlg==='city'){const h=$('f-cdnew');if(h)h.innerHTML=addDaysHint(ui.form.open||0,+t.value);return}
+  if(ui.dlg==='booking'&&/^f-b[se][dtz]$/.test(t.id)){
+    // a new start date pulls the end date along, and suggests the zones for where you'll be
+    if(t.id==='f-bsd'){const ed=$('f-bed'),v=ui.form.v;if(ed&&(!ed.value||ed.value<t.value||ed.value===v.date))ed.value=t.value;
+      if(ui.form.type==='flight'&&!ui.form.zoneTouched){const z1=$('f-bsz'),z2=$('f-bez');if(z1)z1.value=tzForDate(t.value,'dep');if(z2)z2.value=tzForDate(ed?ed.value:t.value,'arr')}}
+    if(t.id==='f-bsz'||t.id==='f-bez')ui.form.zoneTouched=true;
+    updBdur();return}
   if((t.id==='f-cfrom'||t.id==='f-cto')&&ui.dlg==='city'){const c=S.cities.find(x=>x.id===ui.form.id);if(c){$('f-err').hidden=true;$('f-cdhint').innerHTML=cityDatesText(c)}return}
   if(t.id==='f-cdays2'&&ui.dlg==='city'){const c=S.cities.find(x=>x.id===ui.form.id);if(c)$('f-cdhint').innerHTML=cityRangeText(c,+t.value);return}
   if(t.id==='f-att'){const T=STORE.trips[t.value],l=STORE.library.find(x=>x.id===ui.form.id);if(T&&l){$('f-atd').innerHTML=tripDayOptions(T,bestDay(T,l));atHint()}return}
