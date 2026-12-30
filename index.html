@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612292304"></script>
+<script src="config.js?v=202612301325"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -4025,8 +4025,12 @@ document.addEventListener('click',e=>{
     case 'set-arrive':{if(!p)break;const pl=dayPlan(p.day),x=pl.find(y=>y.p===p);if(!x)break;
       openDial(b,String(Math.floor(((x.arrive%1440)+1440)%1440/60)).padStart(2,'0')+':'+String(((x.arrive%60)+60)%60).padStart(2,'0'),v=>{
         const d=S.days.find(y=>y.id===p.day);
-        if(pl[0]&&pl[0].p===p&&d){ // first stop: start the day early enough to get there on time
-          const pre=(pl.morning?pl.morning.min:0)+(pl.tin?pl.tin.min:0),st=Math.max(0,toMin(v)-pre);
+        // first stop: if leaving at the start time already gets you there in time, just wait for the time you picked;
+        // only when it's too early to make it does the day start earlier
+        const pre0=pl[0]&&pl[0].p===p?(pl.morning?pl.morning.min:0)+(pl.tin?pl.tin.min:0):0;
+        if(pl[0]&&pl[0].p===p&&d&&toMin(v)>=toMin(d.start||'09:00')+pre0){p.at=v;commit()}
+        else if(pl[0]&&pl[0].p===p&&d){
+          const pre=pre0,st=Math.max(0,toMin(v)-pre);
           d.start=String(Math.floor(st/60)).padStart(2,'0')+':'+String(st%60).padStart(2,'0');delete p.at;commit();
           if(pre)toast('Day '+dn(dayIdx(d.id))+' now starts at '+clock(st)+' so you get to '+p.name+' at '+clock(toMin(v))+'.');
         }else{p.at=v;commit()}},'Arrive at '+p.name);break}
@@ -4981,7 +4985,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612292304"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612301325"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
