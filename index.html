@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612291629"></script>
+<script src="config.js?v=202612292304"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -2510,9 +2510,12 @@ function cityTransition(dayId){
   const di=dayIdx(dayId),d=S.days[di];if(!d||di<1||S.days[di-1].city===d.city)return null;
   const pl=dayPlan(dayId),pd=S.days[di-1];
   if(pl.split>0&&pl.split<pl.length){const x=pl[pl.split],a=pl[pl.split-1];return {lg:x.leg,kind:'s',day:dayId,date:di,leave:x.leg.dep!=null?x.leg.dep:a.leave,fromName:a.p.name,toName:x.p.name}}
-  if(isSplit(d)&&!(pl.split>0)){const nc=S.cities.find(c=>c.id===d.city),lg=pl.morning||pl.tin||null,st=stayForNight(di-1);
+  if(isSplit(d)&&!(pl.split>0)){const nc=S.cities.find(c=>c.id===d.city),st=stayForNight(di-1);let lg=pl.morning||pl.tin||null,synth=false;
+    // a travel day with no stops yet: still draw the trip between the two cities on the map
+    if(!lg&&!pl.length){const {from,to}=cityEnds(di),cm=d.cjr&&JK[d.cjr.kind]?JK[d.cjr.kind].mode:(d.tmode&&MODES[d.tmode])?d.tmode:null;
+      if(from&&to){const m=cm||legMode(from,{lat:to.lat,lng:to.lng}),r=legRoute(from,to,m);lg={mode:m,km:r.km,min:legMins(r,m),path:r.path,live:r.live,from,to};synth=true}}
     // the trip starts the day: still shown under both cities
-    return {lg,mode:d.tmode||null,kind:'s',start:true,day:dayId,date:di,leave:toMin(d.start),fromName:st?st.name:'',toName:pl.length?pl[0].p.name:(nc?nc.name:''),need:lg?null:(!pl.length?(nc?nc.name:'the next city'):(S.cities.find(c=>c.id===S.days[di-1].city)||{}).name)}}
+    return {lg,synth,mode:d.tmode||null,kind:'s',start:true,day:dayId,date:di,leave:toMin(d.start),fromName:st?st.name:'',toName:pl.length?pl[0].p.name:(nc?nc.name:''),need:lg?null:(!pl.length?(nc?nc.name:'the next city'):(S.cities.find(c=>c.id===S.days[di-1].city)||{}).name)}}
   if(pl.split>0){const a=pl[pl.length-1],ev=pl.evening,nc=S.cities.find(c=>c.id===d.city);
     // every stop so far is in the old city: the trip ends the day
     return {lg:ev,kind:'s',end:true,day:dayId,date:di,leave:a.leave,fromName:a.p.name,toName:ev?ev.stay.name:(nc?nc.name:''),need:ev?null:(nc?nc.name:'the next city')}}
@@ -2907,7 +2910,7 @@ function renderRoutes(){
   // city-to-city trips worked out from whatever places each city has so far
   for(let i=1;i<S.days.length;i++){
     if(S.days[i].city===S.days[i-1].city||!inView(S.days[i].id))continue;
-    const t=cityTransition(S.days[i].id);if(!t||t.kind!=='g'||!t.lg)continue;
+    const t=cityTransition(S.days[i].id);if(!t||!t.lg||!(t.kind==='g'||t.synth))continue;
     const key='g|'+S.days[i].id+'|'+t.lg.mode+'|'+(t.lg.live?1:0);now.add(key);const did=S.days[i].id;
     drawLeg(t.lg,'var(--transit)',t.lg.to,!reduced&&!ui.prevLegs.has(key),false,at=>{ML.popup({maxWidth:280,minWidth:240,className:'qpop'}).setLatLng(at).setContent('<div class="pop" style="--dc:var(--transit)"><div class="pop-tag">'+esc(cityPair(did))+'</div>'+ctrOptions(did,'data-pact')+'</div>').openOn(map)},MODES[t.lg.mode].label+' '+cityPair(did),'rt-transit');
   }
@@ -4978,7 +4981,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612291629"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612292304"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
