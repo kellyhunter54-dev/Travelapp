@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311157"></script>
+<script src="config.js?v=202612311406"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -65,7 +65,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .app{height:100%;display:grid;grid-template-columns:minmax(320px,380px) minmax(0,1fr);gap:16px}
 
 /* Sidebar */
-.side{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.side{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .side-foot{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line);flex:none}
 .sf-btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:var(--surface);padding:14px 10px;font-weight:600;font-size:14px;color:var(--fg);transition:background-color .18s ease,color .18s ease}
 .sf-btn svg{width:19px;height:19px;color:var(--accent);transition:transform .25s var(--spring,ease)}
@@ -112,6 +112,13 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .side-share,.side-cog{top:8px!important;width:30px!important;height:30px!important}.side-cog{right:8px!important}.side-share{right:42px!important}
 .side-share svg{width:16px;height:16px}.side-cog svg{width:17px;height:17px}
 .share-opt{margin:6px 0}
+.side-grip{position:absolute;top:0;bottom:0;right:-4px;width:9px;cursor:col-resize;z-index:20;touch-action:none}
+.side-grip::after{content:'';position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;transition:background-color .15s ease}
+.side-grip:hover::after,html.side-resizing .side-grip::after{background:var(--accent);width:2px;left:3.5px}
+html.side-resizing,html.side-resizing *{cursor:col-resize!important;user-select:none!important}
+html.side-resizing .mapwrap{pointer-events:none}
+@media (max-width:820px){.side-grip{display:none}}
+.tag-sort{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:8px}.tag-sort label{font-size:13px;color:var(--muted)}.tag-sort select{height:34px;padding:0 30px 0 10px;width:auto;font-size:13.5px}
 .guide .muted{margin:-4px 0 10px}
 .gd{border-top:1px solid var(--line)}
 .gd summary{display:flex;align-items:center;gap:10px;padding:13px 2px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
@@ -868,7 +875,7 @@ path.rt-est{opacity:.5}
 .legb.sel{scale:1.06}
 
 /* ---------- App shell: rail + pages ---------- */
-.app{grid-template-columns:76px minmax(320px,380px) minmax(0,1fr)}
+.app{grid-template-columns:76px var(--sidew,minmax(320px,400px)) minmax(0,1fr)}
 .rail{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px 8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-height:0;overflow:auto}
 .rail-logo{width:40px;height:40px;margin:2px auto 10px;border-radius:12px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;flex:none}
 .rail-logo svg{width:22px;height:22px}
@@ -1683,6 +1690,7 @@ const BTYPES=[
   {id:'train',label:'Train or bus',icon:'🚆',color:'#14B8A6'},
   {id:'tickets',label:'Tickets',icon:'🎟️',color:'#A855F7'},
   {id:'table',label:'Restaurant',icon:'🍽️',color:'#F97316'},
+  {id:'transfer',label:'Private transport',icon:'🚐',color:'#6366F1'},
   {id:'car',label:'Car rental',icon:'🚗',color:'#64748B'},
   {id:'other',label:'Other',icon:'📌',color:'#64748B'}
 ];
@@ -3336,10 +3344,19 @@ function setPlacing(on,kind){ui.placing=on;if(map.setCursor)map.setCursor(on);ui
 /* ---------- Sidebar + toolbar ---------- */
 const countriesOf=()=>[...new Set(S.cities.map(c=>(c.country||'').trim()).filter(Boolean))];
 function countryTitle(){const cs=countriesOf();if(!cs.length)return S.trip.name;if(cs.length===1)return cs[0];if(cs.length===2)return cs[0]+' & '+cs[1];return cs.slice(0,-1).join(', ')+' & '+cs[cs.length-1]}
+/* drag the right edge of the trip panel to make it wider or narrower (desktop); double-click to reset */
+function applySideW(){const w=SET.sideW;document.documentElement.style.setProperty('--sidew',w?Math.round(w)+'px':'')}
+function initSideResize(){const side=document.querySelector('.side');if(!side||side.querySelector('.side-grip'))return;
+  const g=document.createElement('div');g.className='side-grip';g.setAttribute('role','separator');g.setAttribute('aria-orientation','vertical');g.setAttribute('aria-label','Drag to resize the trip panel');g.title='Drag to resize. Double-click to reset';side.appendChild(g);
+  let x0=0,w0=0,raf=0;
+  const mv=e=>{const max=Math.max(320,Math.min(900,innerWidth-420));const w=Math.max(300,Math.min(max,w0+e.clientX-x0));cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{SET.sideW=w;applySideW();fitTitle()})};
+  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.documentElement.classList.remove('side-resizing');saveSet();dispatchEvent(new Event('resize'))};
+  g.addEventListener('pointerdown',e=>{if(innerWidth<=820)return;e.preventDefault();x0=e.clientX;w0=side.getBoundingClientRect().width;document.documentElement.classList.add('side-resizing');document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)});
+  g.addEventListener('dblclick',()=>{SET.sideW=0;applySideW();saveSet();fitTitle();dispatchEvent(new Event('resize'))})}
 function fitTitle(){const h=$('trip-name');if(!h)return;h.style.fontSize='';const max=parseFloat(getComputedStyle(h).fontSize)||30;let fs=max;
   while(h.scrollWidth>h.clientWidth+1&&fs>16){fs-=1;h.style.fontSize=fs+'px'}}
 addEventListener('resize',()=>{clearTimeout(fitTitle.t);fitTitle.t=setTimeout(fitTitle,120)});
-try{document.fonts.ready.then(()=>fitTitle())}catch(e){}
+try{document.fonts.ready.then(()=>fitTitle());document.fonts.addEventListener('loadingdone',()=>fitTitle())}catch(e){}
 function renderHead(){
   const ct=countryTitle();$('trip-name').textContent=ct;$('trip-eyebrow').textContent=ct===S.trip.name?'Trip plan':S.trip.name;
   const n=S.days.length,a=dayDate(0),b=dayDate(n-1);
@@ -4182,7 +4199,7 @@ function saveCost(ref,title,cat,day){const v=readCost();let e=costOf(ref);
   if(!e){e={id:uid('e'),ref};S.expenses.push(e)}
   Object.assign(e,{title,amount:Math.round(v*100)/100,cat,day:day||'',paid:!!ui.form.costPaid})}
 const dropCost=ref=>{S.expenses=S.expenses.filter(e=>e.ref!==ref)};
-const BK_CAT={flight:'transport',train:'transport',car:'transport',table:'food',tickets:'activities',other:'other'};
+const BK_CAT={flight:'transport',train:'transport',transfer:'transport',car:'transport',table:'food',tickets:'activities',other:'other'};
 function jrInput(j,[k,label,ph,type]){
   const id='f-j-'+k,v=j[k]||'',wide=k==='bags'||k==='code'||type==='dt';
   let ctl;
@@ -4404,6 +4421,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='f-tagsort'){SET.tagSort=e.target.value;saveSet();renderPage(false);return}
   const s=e.target;
   if(s.id==='f-tcolor'){addCustomColor(s.value);return}
   if(s.id==='f-ci'){const ci=+s.value,co=Math.min(Math.max(+$('f-co').value,ci+1),S.days.length);$('f-co').innerHTML=coOptions(ci,co);updateNights();return}
@@ -5038,7 +5056,7 @@ function budgetBar(bs,compact){
 
 function allBookings(){
   const out=S.bookings.map(b=>{const t=btOf(b.type),d=bkDate(b),di=isoDiff(d,S.trip.start),inTrip=di>=0&&di<S.days.length,day=inTrip?S.days[di].id:'x'+d;
-    return {kind:'b',id:b.id,title:b.title,day,time:b.time,meta:bkMeta(b),info:[b.from||b.to?[b.from].concat((b.lay||[]).map(l=>l.ap),[b.to]).map(a=>a?a.code||a.name:'?').join(' \u2192 '):'',b.provider,b.num,b.seat?'Seat '+b.seat:''].filter(Boolean).join(' \u00b7 '),code:b.code,notes:b.notes,icon:t.icon,color:t.color,label:t.label,ord:(inTrip?di:di<0?-1+di/1e3:1e4+di/1e3)*10000+(b.time?+b.time.replace(':',''):0)}});
+    return {kind:'b',id:b.id,title:b.title,day,time:b.time,meta:bkMeta(b),info:[b.pfrom||b.pto?[b.pfrom||'?',b.pto||'?'].join(' \u2192 '):'',b.from||b.to?[b.from].concat((b.lay||[]).map(l=>l.ap),[b.to]).map(a=>a?a.code||a.name:'?').join(' \u2192 '):'',b.provider,b.num,b.seat?'Seat '+b.seat:''].filter(Boolean).join(' \u00b7 '),code:b.code,notes:b.notes,icon:t.icon,color:t.color,label:t.label,ord:(inTrip?di:di<0?-1+di/1e3:1e4+di/1e3)*10000+(b.time?+b.time.replace(':',''):0)}});
   S.places.forEach(p=>{if(!p.jr||!p.day)return;const k=JK[p.jr.kind]||JK.flight,day=p.day;
     out.push({kind:'j',id:p.id,title:jrTitle(p),day,time:p.jr.dep||'',code:p.jr.code||'',notes:jrBits(p.jr,isoOf(dayDate(dayIdx(day)))).join(' · '),icon:k.icon,color:k.color,label:k.label,ord:dayOrder(day)*10000+(p.jr.dep?+p.jr.dep.replace(':',''):0)})});
   S.days.forEach(d=>{const j=d.cjr;if(!j)return;const k=JK[j.kind]||JK.flight;
@@ -5255,8 +5273,10 @@ function pgSettings(){
   h+=googleCard();
   cut('maps');
   const tagUse=id=>Object.values(STORE.trips).reduce((n,T)=>n+T.places.filter(p=>p.tag===id).length,0)+STORE.library.filter(l=>l.tag===id).length;
-  h+='<section class="card set"><div class="card-h"><h2>Tags</h2><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
-    '<div class="tagset">'+TAGS.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-ico">'+esc(t.icon)+'</span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
+  const tsort=SET.tagSort||'custom',tagList=TAGS.slice();
+  if(tsort==='az')tagList.sort((a,b)=>a.name.localeCompare(b.name));else if(tsort==='count')tagList.sort((a,b)=>tagUse(b.id)-tagUse(a.id)||a.name.localeCompare(b.name));
+  h+='<section class="card set"><div class="card-h"><h2>Tags</h2><span class="tag-sort"><label for="f-tagsort">Sort</label><select class="inp" id="f-tagsort"><option value="custom"'+(tsort==='custom'?' selected':'')+'>Your order</option><option value="az"'+(tsort==='az'?' selected':'')+'>A to Z</option><option value="count"'+(tsort==='count'?' selected':'')+'>Most places</option></select></span><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
+    '<div class="tagset">'+tagList.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-ico">'+esc(t.icon)+'</span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
   cut('tags');
   h+=accountCard();
   h+='<section class="card set"><div class="card-h"><h2>Backup and restore</h2></div><p class="muted">Everything is saved in this browser only ('+ids.length+' trip'+(ids.length===1?'':'s')+', about '+kb+' KB). Copy a backup to keep it safe or move it to another device, then paste it below on that device.</p>'+
@@ -5275,7 +5295,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311157"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311406"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5362,7 +5382,7 @@ function tzOptions(sel,iso){const all=tzList(),seen=new Set(),sug=[];
 function bkDate(b){if(b.date)return b.date;const i=b.day?dayIdx(b.day):-1;return i>=0?isoOf(dayDate(i)):b.day==='after'?isoOf(dayDate(S.days.length)):b.day==='before'?isoAdd(S.trip.start,-1):S.trip.start}
 function dayForDate(iso){const i=isoDiff(iso,S.trip.start);return i<0?'before':i>=S.days.length?'after':S.days[i].id}
 // What the times are called for each kind of booking
-const BK_WHEN={flight:['Departs','Lands',true],train:['Departs','Arrives',true],car:['Pick-up','Return',true],tickets:['Starts','Ends',false],table:['Time',null,false],other:['Starts','Ends',false]};
+const BK_WHEN={flight:['Departs','Lands',true],train:['Departs','Arrives',true],transfer:['Pick-up','Drop-off',true],car:['Pick-up','Return',true],tickets:['Starts','Ends',false],table:['Time',null,false],other:['Starts','Ends',false]};
 function bkWhenHtml(f){const w=BK_WHEN[f.type]||BK_WHEN.other,tz=f.type==='flight',st=f.type==='train',v=f.v;
   const block=(k,label,date,time,zone,opt)=>'<div class="bkw"><div class="bkw-h"><span>'+label+'</span>'+(opt?'<small>optional</small>':'')+'</div>'+
     '<div class="dtrow"><input class="inp" type="date" id="f-b'+k+'d" value="'+esc(date||'')+'" aria-label="'+esc(label)+' date">'+tfield('f-b'+k+'t',time||'',label+' time')+'</div>'+
@@ -5396,14 +5416,16 @@ function updBdur(){const el=$('f-bdur');if(!el||!ui.form)return;bkReadWhen();lay
   el.classList.toggle('bad',sp!=null&&sp<0);
   el.textContent=sp==null?'':sp<0?'That ends before it starts. Check the dates and times.':(f.type==='car'?'Rental for ':f.type==='flight'?'Flight time ':'Takes ')+durLong(sp)+(f.type==='flight'?' (time zones included)':'')}
 // the details each kind of booking needs: airline, flight number and seat for flights, and so on
+const BK_XKEYS=['provider','num','seat','pfrom','pto','code'];
 const BK_EXTRA={flight:[['provider','Airline','e.g. KLM'],['num','Flight number','e.g. KL 692'],['seat','Seat','e.g. 23A'],['code','Booking number','e.g. X7KQ2P']],
   train:[['provider','Operator','e.g. NS International'],['num','Train number','e.g. ICE 123'],['seat','Seat','e.g. Coach 7, seat 45'],['code','Booking number','Optional']],
+  transfer:[['provider','Company','e.g. Welcome Pickups'],['pfrom','Picked up at','e.g. Schiphol arrivals hall'],['pto','Dropped off at','e.g. your hotel'],['code','Booking number','Optional']],
   car:[['provider','Rental company','e.g. Sixt'],['code','Booking number','Optional']],
   tickets:[['code','Confirmation code','Optional']],table:[['code','Confirmation code','Optional']],other:[['code','Confirmation code','Optional']]};
 function bkExtraHtml(type,b){const f=BK_EXTRA[type]||BK_EXTRA.other,v=k=>ui.form&&ui.form.ext&&ui.form.ext[k]!=null?ui.form.ext[k]:b?(b[k]||''):'';
   const one=([k,l,ph])=>'<div class="field"><label for="f-bx-'+k+'">'+l+'</label><input class="inp'+(k==='code'||k==='num'||k==='seat'?' mono':'')+'" id="f-bx-'+k+'" value="'+esc(v(k))+'" placeholder="'+esc(ph)+'" autocomplete="off"></div>';
   return f.length>1?'<div class="dt-grid2">'+f.map(one).join('')+'</div>':f.map(one).join('')}
-function bkReadExtra(){const f=ui.form;f.ext=f.ext||{};['provider','num','seat','code'].forEach(k=>{const el=$('f-bx-'+k);if(el)f.ext[k]=el.value.trim()})}
+function bkReadExtra(){const f=ui.form;f.ext=f.ext||{};BK_XKEYS.forEach(k=>{const el=$('f-bx-'+k);if(el)f.ext[k]=el.value.trim()})}
 /* ---------- airport picker for flights, station names for trains ---------- */
 let AP=null,apLoading=null;
 function apLoad(){if(AP)return Promise.resolve(AP);if(apLoading)return apLoading;
@@ -5456,7 +5478,7 @@ function saveBooking(){
   let b=S.bookings.find(x=>x.id===f.id);if(!b){b={id:uid('b')};S.bookings.push(b)}
   bkReadExtra();const keep=(BK_EXTRA[f.type]||BK_EXTRA.other).map(x=>x[0]);
   const o={type:f.type,title,date:v.date,day:dayForDate(v.date),time:v.time||'',notes:$('f-bo').value.trim()};
-  ['provider','num','seat','code'].forEach(k=>{o[k]=keep.includes(k)?(f.ext[k]||''):''});
+  BK_XKEYS.forEach(k=>{o[k]=keep.includes(k)?(f.ext[k]||''):''});
   if(w[1]&&(v.end||(v.endDate&&v.endDate!==v.date))){o.end=v.end||'';o.endDate=v.endDate||v.date}else{o.end='';o.endDate=''}
   if(f.type==='flight'){o.tz=v.tz||'';o.endTz=o.end?v.endTz||'':''}else{o.tz='';o.endTz=''}
   apRead();const mv=f.type==='flight'||f.type==='train';if(mv&&v.from)b.from=v.from;else delete b.from;if(mv&&v.to)b.to=v.to;else delete b.to;
@@ -5675,7 +5697,7 @@ function refreshPills(){document.querySelectorAll('.pill').forEach(ind=>{const b
   ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';void ind.offsetWidth;ind.style.transition=''});ui.pills={}}
 document.addEventListener('scroll',e=>{const t=e.target===document?document.documentElement:e.target;if(!t||!t.classList)return;
   if(!t.classList.contains('is-scrolling'))t.classList.add('is-scrolling');clearTimeout(t.__sbt);t.__sbt=setTimeout(()=>t.classList.remove('is-scrolling'),900)},{capture:true,passive:true});
-const GUIDE=[["🧭", "Getting started", ["S&K Adventures plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the extra places and shows just your main stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, extra places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. S&K Adventures never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add S&K Adventures to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
+const GUIDE=[["🧭", "Getting started", ["S&K Adventures plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip.", "On a computer, drag the right edge of the trip panel to make it wider or narrower so long names fit. Double-click the edge to reset it."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the extra places and shows just your main stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, private transport (like an airport pickup), tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, extra places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. S&K Adventures never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color, and sort them A to Z or by how many places use them. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add S&K Adventures to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
 function guideCard(){return '<section class="card set guide"><div class="card-h"><h2>How S&K Adventures works</h2></div><p class="muted">A quick guide to every part of the app. Tap a section to open it.</p>'+
   GUIDE.map(([ic,t,lines],i)=>'<details class="gd"'+(i===0?' open':'')+'><summary><span class="gd-i">'+ic+'</span><span>'+t+'</span><svg class="gd-c" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>').join('')+'</section>'}
 function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
@@ -5868,7 +5890,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 // the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
 {let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
-applyTheme();applyMotion();applyFont();applyFlat();applyPins();renderRail();try{applyPlain()}catch(e){}
+applyTheme();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
 sheetInit();appSetup();
