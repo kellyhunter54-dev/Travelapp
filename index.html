@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612310950"></script>
+<script src="config.js?v=202612310957"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1365,6 +1365,7 @@ html.ui-flat .rail-ind{border-radius:10px;background:var(--surface-2)}
 html.ui-flat .rail-btn[aria-current="page"]{color:var(--fg)}
 html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
 html.ui-flat .rail-logo{border-radius:12px}
+html.ui-flat .rail-btn{text-transform:uppercase;letter-spacing:.06em;font-size:9.5px}
 
 /* list items share one outline with hairlines between, like a table */
 html.ui-flat .blist{gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
@@ -1588,7 +1589,8 @@ function sample(){
 /* ================== App sections: rail, overview, bookings, budget, packing, notes, trips, settings ================== */
 const CATS=[
   {id:'lodging',label:'Lodging',icon:'🛏️',color:'#6366F1'},
-  {id:'transport',label:'Transport',icon:'🚆',color:'#0EA5E9'},
+  {id:'travel',label:'To & from home',icon:'✈️',color:'#14B8A6'},
+  {id:'transport',label:'Local transport',icon:'🚕',color:'#0EA5E9'},
   {id:'food',label:'Food & drink',icon:'🍽️',color:'#F97316'},
   {id:'activities',label:'Activities',icon:'🎟️',color:'#A855F7'},
   {id:'shopping',label:'Shopping',icon:'🛍️',color:'#EC4899'},
@@ -1947,6 +1949,8 @@ function normalize(t){
   if(!Array.isArray(t.view.collapsed))t.view.collapsed=[];
   if(!Array.isArray(t.view.hidden))t.view.hidden=[];
   if(!Array.isArray(t.expenses))t.expenses=[];
+  // flights and other travel before or after the trip are getting there and back, not local transport
+  if(!t.catV2){t.expenses.forEach(e=>{if(e.cat==='transport'&&(e.day==='before'||e.day==='after'))e.cat='travel'});t.catV2=1}
   if(!Array.isArray(t.bookings))t.bookings=[];
   if(!Array.isArray(t.packing))t.packing=packFromTemplate([]);
   if(typeof t.budget!=='number')t.budget=0;
@@ -4956,7 +4960,7 @@ function pgBudget(){
     '<div class="bnum"><span>Paid</span><b>'+money(bs.paid)+'</b></div><div class="bnum"><span>Planned</span><b>'+money(bs.planned)+'</b></div><div class="bnum"><span>'+(bs.budget&&bs.total>bs.budget?'Over by':'Left')+'</span><b class="'+(bs.budget&&bs.total>bs.budget?'bad':'')+'">'+(bs.budget?money(Math.abs(bs.budget-bs.total)):'·')+'</b></div></div>'+budgetBar(bs)+'</section>';
   // breakdowns
   const byCat=CATS.map(c=>({c,v:S.expenses.filter(e=>e.cat===c.id).reduce((a,e)=>a+(+e.amount||0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
-  const cityTot={};S.expenses.forEach(e=>{const k=!e.day?'Whole trip':(e.day==='before'||e.day==='after')?'Getting there and back':(cityOf(e.day)||{name:'Other'}).name;cityTot[k]=(cityTot[k]||0)+(+e.amount||0)});
+  const cityTot={};S.expenses.forEach(e=>{if(e.cat==='travel')return;const k=!e.day||e.day==='before'||e.day==='after'?'Whole trip':(cityOf(e.day)||{name:'Other'}).name;cityTot[k]=(cityTot[k]||0)+(+e.amount||0)});
   const byCity=Object.keys(cityTot).map(k=>({k,v:cityTot[k]})).sort((a,b)=>b.v-a.v);
   const maxC=Math.max(1,...byCat.map(x=>x.v)),maxT=Math.max(1,...byCity.map(x=>x.v));
   h+='<div class="cols"><section class="card"><div class="card-h"><h2>By category</h2></div>'+(byCat.length?'<div class="hbars">'+byCat.map(x=>'<div class="hb"><span class="hb-l">'+x.c.icon+' '+x.c.label+'</span><span class="hb-t"><i data-k="hc-'+x.c.id+'" style="--w:'+(x.v/maxC*100)+'%;--bc:'+x.c.color+'"></i></span><span class="hb-v">'+money(x.v)+'</span></div>').join('')+'</div>':'<p class="empty">No expenses yet.</p>')+'</section>'+
@@ -5160,7 +5164,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310950"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310957"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5347,7 +5351,7 @@ function saveBooking(){
   apRead();const mv=f.type==='flight'||f.type==='train';if(mv&&v.from)b.from=v.from;else delete b.from;if(mv&&v.to)b.to=v.to;else delete b.to;
   layRead();const lays=mv?(v.lay||[]).filter(l=>l.ap||l.t||l.xt).map(l=>{const o={};['ap','d','t','xd','xt'].forEach(k=>{if(l[k])o[k]=l[k]});return o}):[];if(lays.length)b.lay=lays;else delete b.lay;
   Object.keys(o).forEach(k=>{if(o[k]==='')delete b[k];else b[k]=o[k]});
-  saveCost('b:'+b.id,title,BK_CAT[f.type]||'other',o.day);
+  saveCost('b:'+b.id,title,BK_CAT[f.type]==='transport'&&(o.day==='before'||o.day==='after'||bkSlot(b))?'travel':BK_CAT[f.type]||'other',o.day);
   closeDlg();commit();
 }
 // One line for the Bookings list: "6:00 pm PST → lands 9:00 am (+1) CET · 10 h"
