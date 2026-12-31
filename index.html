@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311528"></script>
+<script src="config.js?v=202612311533"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1502,8 +1502,10 @@ html.ui-flat .tpick{background:none!important;padding-left:2px;padding-right:2px
 html.ui-flat .tpick:hover{background:none!important;text-decoration:underline;text-underline-offset:3px}
 /* icon tiles are circles, not squares */
 /* the picked or hovered stop is a soft bubble */
-html.ui-flat .row.row.row{border-radius:14px!important}
+html.ui-flat .row.row.row{border-radius:999px!important}
 html.ui-flat .side-scroll li.row{margin-left:-8px;margin-right:-8px;padding-left:12px;padding-right:14px}
+/* the day's folding box clips its edges, so give the bubbles room inside it */
+html.ui-flat .side-scroll .day-inner{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
 html.ui-flat .bico.bico.bico,html.ui-flat .tg-ico.tg-ico.tg-ico{border-radius:50%!important}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
@@ -5466,7 +5468,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311528"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311533"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
