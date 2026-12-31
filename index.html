@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311121"></script>
+<script src="config.js?v=202612311127"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1376,7 +1376,7 @@ html.ui-flat .toggle{border-radius:10px}
 html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
 
 /* rail: flat icons, faint highlight */
-html.ui-flat .rail-ind{background:transparent}
+html.ui-flat .rail-ind{background:transparent;will-change:transform;backface-visibility:hidden;transition:transform .5s cubic-bezier(.22,1,.36,1)}
 /* a thin green bar on the rail's right edge marks the page you're on; it slides with the selection */
 html.ui-flat .rail-ind::after{content:'';position:absolute;top:18%;bottom:18%;right:-8px;width:3px;border-radius:3px 0 0 3px;background:var(--accent)}
 .mapwrap.plain-on::after{content:'Plain map: Esri, HERE, Garmin, OpenStreetMap';position:absolute;right:6px;bottom:20px;z-index:1001;font-size:10px;color:var(--muted);opacity:.75;pointer-events:none}
@@ -4633,16 +4633,17 @@ function renderRail(){
   railInd();
 }
 function railInd(){
-  const rail=$('rail'),on=rail.querySelector('[aria-current="page"]');let ind=rail.querySelector('.rail-ind');
+  const rail=$('rail'),on=[...rail.querySelectorAll('[aria-current="page"]')].find(b=>b.offsetWidth)||null;let ind=rail.querySelector('.rail-ind');
   if(!ind){ind=document.createElement('span');ind.className='rail-ind';rail.prepend(ind)}
   if(!on||!on.offsetWidth){ind.style.opacity='0';ui.railPos=null;return}
   const r=on.getBoundingClientRect(),rr=rail.getBoundingClientRect(),to={x:r.left-rr.left+rail.scrollLeft,y:r.top-rr.top+rail.scrollTop,w:r.width,h:r.height},from=ui.railPos||to;
   ind.style.transition='none';
-  ind.style.opacity='1';ind.style.width=from.w+'px';ind.style.height=from.h+'px';ind.style.transform='translate('+from.x+'px,'+from.y+'px)';
+  ind.style.opacity='1';ind.style.width=from.w+'px';ind.style.height=from.h+'px';ind.style.transform='translate3d('+from.x+'px,'+from.y+'px,0)';
   void ind.offsetWidth;ind.style.transition='';
   ui.railPos=to;
   if(from===to||reduced||(from.x===to.x&&from.y===to.y))return;
-  requestAnimationFrame(()=>{ind.style.width=to.w+'px';ind.style.height=to.h+'px';ind.style.transform='translate('+to.x+'px,'+to.y+'px)'});
+  // start the slide right away (not on the next frame) so a busy page render can't delay or stutter it
+  if(to.w!==from.w)ind.style.width=to.w+'px';if(to.h!==from.h)ind.style.height=to.h+'px';ind.style.transform='translate3d('+to.x+'px,'+to.y+'px,0)';
 }
 /* ---------- Phone bottom sheet ---------- */
 const mq=matchMedia('(max-width:820px)');
@@ -4713,7 +4714,10 @@ function setView(v){
   closeQuick&&qm.el&&closeQuick(true);if(ui.placing)setPlacing(false);
   const page=v!=='plan';
   $('app').classList.toggle('is-page',page);$('page').hidden=!page;
-  renderRail();
+  {const rail=$('rail'),btns=rail&&rail.querySelectorAll('.rail-btn[data-view]');
+    if(btns&&btns.length){btns.forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+      const mb=rail.querySelector('.rail-more');if(mb){if(MORE_VIEWS.includes(v))mb.setAttribute('aria-current','page');else mb.removeAttribute('aria-current')}railInd()}
+    else renderRail()}
   document.documentElement.classList.toggle('plan-view',!page);
   if(page){renderPage(true);$('page').scrollTop=0}
   else if(sheet.sync)sheet.sync();
@@ -5215,7 +5219,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311121"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311127"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
