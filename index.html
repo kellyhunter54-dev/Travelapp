@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311112"></script>
+<script src="config.js?v=202612311120"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1388,7 +1388,7 @@ html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
 html.ui-flat .side-scroll .day{margin:0 -8px;padding:12px 14px}
 html.ui-flat .side-scroll .day.day{border-radius:22px!important}
 html.ui-flat .day.focus{margin:4px -6px;background:color-mix(in srgb,var(--dc) 11%,var(--surface));box-shadow:0 0 0 1px color-mix(in srgb,var(--dc) 40%,transparent),0 6px 18px -8px rgba(0,0,0,.5);outline:0}
-html.ui-flat .rail-logo.rail-logo{border-radius:14px!important}
+html.ui-flat .rail .rail-logo.rail-logo{border-radius:14px!important}
 html.ui-flat :is(.card,.btn,.inp,select,textarea,.seg,.sseg,.tabs,.settabs,.srch-tabs,.chips,.chip,.toggle:not(.swonly),.dlg-card,.trip-end,.blist,.bk,.bkcard,.te-empty,.stats,.stat,.legend,.keybtn,.toast,.gtoast,.banner,.row,.day,.tsw,.code,.bkc-code,.qmenu,.qpop,.pop,.ap-list,.ap-item,.sf-btn,.ib,.side-cog,.side-share,.bico,.rail-logo,.rail-btn,.tpick,.pill,.legrow,.hst,.imp-list,.share-link,.sv-tr,.seg button,.tab,.settab,.srch-tabs button,.qopt,.leaflet-popup-content-wrapper,.leaflet-bar,.leaflet-bar a,.gm-host,.mapwrap,.mapcol,.side,.rail,.page,.tmenu,.menu,.dial){border-radius:0!important}
 
 /* list items share one outline with hairlines between, like a table */
@@ -5213,7 +5213,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311112"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311120"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
