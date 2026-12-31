@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311024"></script>
+<script src="config.js?v=202612311027"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1376,6 +1376,7 @@ html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
 
 /* rail: flat icons, faint highlight */
 html.ui-flat .rail-ind{background:transparent}
+.mapwrap.plain-on::after{content:'Plain map: Esri, HERE, Garmin, OpenStreetMap';position:absolute;right:6px;bottom:20px;z-index:1001;font-size:10px;color:var(--muted);opacity:.75;pointer-events:none}
 html.ui-flat .rail-btn[aria-current="page"]{color:var(--fg)}
 html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
 html.ui-flat .rail-logo{border-radius:12px}
@@ -2220,8 +2221,8 @@ const GL=GM&&(()=>{
     // plain map: one tile overlay of roads and water over Google's map; markers and routes still draw above it
     setPlain(on){const dark=(()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches})();
       try{const ov=this.g.overlayMapTypes;for(let i=ov.getLength()-1;i>=0;i--){const m=ov.getAt(i);if(m&&m.wpPlain)ov.removeAt(i)}
-        if(!on)return;const st=dark?'dark_nolabels':'light_nolabels';
-        const t=new GM.ImageMapType({name:'plain',tileSize:new GM.Size(256,256),maxZoom:20,getTileUrl:(c,z)=>{const n=1<<z,x=((c.x%n)+n)%n;if(c.y<0||c.y>=n)return '';return 'https://'+'abcd'[(x+c.y)%4]+'.basemaps.cartocdn.com/'+st+'/'+z+'/'+x+'/'+c.y+'@2x.png'}});
+        if(!on)return;const st=dark?'Dark':'Light';
+        const t=new GM.ImageMapType({name:'plain',tileSize:new GM.Size(256,256),maxZoom:20,getTileUrl:(c,z)=>{const n=1<<z,x=((c.x%n)+n)%n;if(c.y<0||c.y>=n||z>16)return '';return 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_'+st+'_Gray_Base/MapServer/tile/'+z+'/'+c.y+'/'+x}});
         t.wpPlain=true;ov.push(t)}catch(e){}}
     restyle(mapId,type){
       if(mapId===this.mapId){this.g.setMapTypeId(type);return}
@@ -2387,11 +2388,12 @@ new MutationObserver(redrawStreets).observe(document.documentElement,{attributes
 
 const tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,crossOrigin:'',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
 let tileOk=false;
-// the plain map: roads and water only (CARTO's no-label tiles), drawn over everything else; your pins and routes stay on top
+// the plain map: roads and water only (Esri's grey canvas without labels), drawn over everything else; your pins and routes stay on top
 const isDarkUI=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-const plainUrl=()=>'https://{s}.basemaps.cartocdn.com/'+(isDarkUI()?'dark_nolabels':'light_nolabels')+'/{z}/{x}/{y}{r}.png';
-const plainT=L.tileLayer(plainUrl(),{subdomains:'abcd',maxZoom:19,crossOrigin:'',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
+const plainUrl=()=>'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_'+(isDarkUI()?'Dark':'Light')+'_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+const plainT=L.tileLayer(plainUrl(),{maxZoom:19,maxNativeZoom:16,crossOrigin:'',attribution:'Esri, HERE, Garmin, &copy; OpenStreetMap contributors'});
 function applyPlain(){
+  {const mw=document.querySelector('.mapwrap');if(mw)mw.classList.toggle('plain-on',!!SET.plain)}
   if(GL){if(map&&map.setPlain)map.setPlain(!!SET.plain);return}
   if(SET.plain){plainT.setUrl(plainUrl());if(map.hasLayer(illus))map.removeLayer(illus);if(map.hasLayer(tiles))map.removeLayer(tiles);plainT.addTo(map)}
   else{if(map.hasLayer(plainT))map.removeLayer(plainT);setBasemap(S.view.basemap)}}
@@ -5204,7 +5206,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311024"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311027"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
