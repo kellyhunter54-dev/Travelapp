@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311406"></script>
+<script src="config.js?v=202612311412"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -118,6 +118,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 html.side-resizing,html.side-resizing *{cursor:col-resize!important;user-select:none!important}
 html.side-resizing .mapwrap{pointer-events:none}
 @media (max-width:820px){.side-grip{display:none}}
+.accents{gap:8px}.acc-custom{position:relative;width:28px;height:28px;border-radius:50%;background:var(--sc);box-shadow:0 0 0 1px var(--line);cursor:pointer;overflow:hidden}.acc-custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .tag-sort{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:8px}.tag-sort label{font-size:13px;color:var(--muted)}.tag-sort select{height:34px;padding:0 30px 0 10px;width:auto;font-size:13.5px}
 .guide .muted{margin:-4px 0 10px}
 .gd{border-top:1px solid var(--line)}
@@ -1150,6 +1151,11 @@ html.f-thick-all{--f-body:"THICCCBOI","Figtree",system-ui,-apple-system,"Segoe U
 html.f-thick :is(button,.btn,.tab,.settab,.rail-btn,.chip,.toggle,.sf-btn,.qopt,summary,label,b,strong,th,.slab>span,.eyebrow,.nm,.day-t,.te-h>span,.bg-h,.stat-l,.bk-type,.hb-l,.share-mh,.card-h h2,.pg-head h1,.field>span):not(.mono){font-family:var(--f-display)}
 html.f-thick :is(button,.btn,.chip,.toggle,.qopt,summary,label,.slab,.bkcard,.bk) :is(small,.muted,p):not(b):not(strong){font-family:var(--f-body)}
 html.f-thick :is(.mono,code,kbd,.tm,.tpick).tpick,html.f-thick :is(.mono,code,kbd,.tm){font-family:var(--f-mono)!important}
+html.f-thick{--f-mono:"Geist","Figtree",system-ui,sans-serif}
+html.f-thick :is(.mono,code,kbd,.tm,.tpick,.cnt,.legt){font-variant-numeric:tabular-nums;letter-spacing:0}
+/* inside buttons and labels, the extra bits (dates, counts, "Days 1 – 3", descriptions) are Geist; only the name/title stays THICCCBOI */
+html.f-thick:not(.f-thick-all) :is(button,label,summary,.chip,.toggle) :is(span,small,i,em,p,div,time):not(.city-n,.nm,.day-t,.tsw-row){font-family:var(--f-body)}
+html.f-thick:not(.f-thick-all) :is(button,label,summary) :is(b,strong,h1,h2,h3,h4,.city-n,.nm,.day-t,.tg-t>b,.slab>span,.te-h>span),html.f-thick:not(.f-thick-all) :is(.rail-btn,.settab,.tab,.sf-btn,.seg button)>span:not(.cnt){font-family:var(--f-display)}
 .sseg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--surface-2);border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
 .sseg button{border:0;background:none;border-radius:7px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
 .sseg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -1353,11 +1359,14 @@ html.ui-flat .seg .pill,html.ui-flat .tabs .pill,html.ui-flat .settabs .pill{bac
 html.ui-flat .srch-tabs button[aria-pressed="true"]{background:var(--accent-soft);box-shadow:none}
 html.ui-flat .tabs{margin:0;border-width:0 0 1px;border-radius:0}
 html.ui-flat .tabs .tab{height:44px}
-html.ui-flat .settabs{border-radius:12px;gap:1px;background:var(--line)}
-html.ui-flat .settab{background:var(--surface)}
-html.ui-flat .settab+.settab{box-shadow:none}
-html.ui-flat .settab[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
-html.ui-flat .settabs .pill{display:none}
+/* settings tabs work like the side menu: plain words, the picked one in white with a thin green line under it that slides over */
+html.ui-flat .settabs{border:0;border-bottom:1px solid var(--line);border-radius:0;gap:0;background:var(--surface);padding:0;overflow:visible}
+html.ui-flat .settab,html.ui-flat .settab+.settab{background:none;box-shadow:none;color:var(--muted)}
+html.ui-flat .settab:hover{color:var(--fg)}
+html.ui-flat .settab[aria-selected="true"]{background:none;color:var(--fg)}
+html.ui-flat .settabs .pill{display:block;background:var(--accent)!important;top:auto!important;bottom:-1px;height:2px!important}
+html.ui-flat .setpane>.card{border-color:transparent;background:none}
+html.ui-flat .setpane>.card+.card{border-top-color:var(--line)}
 html.ui-flat .seg-sep{margin:0;background:var(--line)}
 html.ui-flat .basesw{border-radius:10px;padding:0;gap:0;overflow:hidden;box-shadow:none;border:1px solid var(--line)}
 html.ui-flat .basesw button{border-radius:0}
@@ -1421,7 +1430,7 @@ html.ui-flat .rail-ind::after{content:'';position:absolute;top:18%;bottom:18%;ri
   html.ui-flat.plan-view .mapcol .bar>.chips{border:0;border-radius:0;flex:1;align-self:stretch;align-items:stretch;min-width:0}
   html.ui-flat.plan-view .mapcol .bar>.chips .chip{padding:0 13px 0 11px}
 }
-@media (max-width:640px){html.ui-flat .settab:last-of-type:nth-of-type(3n+1){grid-column:span 3}html.ui-flat .settab:last-of-type:nth-of-type(3n+2){grid-column:span 2}}
+@media (max-width:640px){html.ui-flat .settabs{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:max-content;overflow-x:auto;scrollbar-width:none}html.ui-flat .settab{padding:0 14px}}
 .mapwrap.plain-on::after{content:'Plain map: Esri, HERE, Garmin, OpenStreetMap';position:absolute;right:6px;bottom:20px;z-index:1001;font-size:10px;color:var(--muted);opacity:.75;pointer-events:none}
 html.ui-flat .rail-btn[aria-current="page"]{color:var(--fg)}
 html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
@@ -4421,6 +4430,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='f-accent'){SET.accent=e.target.value;saveSet();applyAccent();renderPage(false);try{renderAll()}catch(err){}return}
   if(e.target.id==='f-tagsort'){SET.tagSort=e.target.value;saveSet();renderPage(false);return}
   const s=e.target;
   if(s.id==='f-tcolor'){addCustomColor(s.value);return}
@@ -4437,6 +4447,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='f-cname'){const cc=$('f-ccountry'),g=guessCountry(e.target.value)||workingCountry();if(cc&&cc.dataset.auto==='1'){cc.value=g;const sh=$('f-ccshow');if(sh)sh.textContent=g||'no country yet'}}
   if(e.target.id==='f-ccountry')e.target.dataset.auto='';
+  if(e.target.id==='f-accent'){SET.accent=e.target.value;applyAccent()}
   if(e.target.id==='f-tagq')filterTags();
   if(e.target.classList&&e.target.classList.contains('ap-in'))apShow(e.target.dataset.k);
   if(e.target.id==='f-ltagq'){const q=normTxt(e.target.value);document.querySelectorAll('#f-ltags [data-tag]').forEach(b=>{b.hidden=!!q&&!normTxt(b.textContent).includes(q)&&b.dataset.tag!==ui.form.tag})}
@@ -5246,6 +5257,9 @@ function pgSettings(){
   h+='<section class="card set"><div class="card-h"><h2>Appearance</h2></div>'+
     row('New design','Try the redesign: flat panels, softer greys and buttons that sit flush together. Turn it off to go back',sw('set-flat',!!SET.flat))+
     row('Theme','',seg('set-theme',SET.theme,[['system','System'],['light','Light'],['dark','Dark']]))+
+    row('Highlight colour','The colour for buttons, icons and whatever is selected',
+      '<div class="swatches accents">'+ACCENTS.map(([c,l])=>'<button type="button" data-act="set-accent" data-v="'+c+'" style="--sc:'+(c||'#3DBE86')+'" aria-pressed="'+((SET.accent||'')===c)+'" title="'+l+'" aria-label="'+l+'"></button>').join('')+
+      '<label class="acc-custom" title="Pick any colour" style="--sc:'+(SET.accent&&!ACCENTS.some(a=>a[0]===SET.accent)?SET.accent:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)')+'"><input type="color" id="f-accent" value="'+esc(SET.accent||'#3DBE86')+'" aria-label="Pick any colour"></label></div>')+
     row('Motion','Turn off animations if they feel too busy',seg('set-motion',SET.motion,[['system','Full'],['reduce','Reduced']]))+
     row('<span class="thick-name">THICCCBOI</span> font','Use the bold, round THICCCBOI font for titles, names, menus and buttons',sw('set-font',SET.font==='thick'))+
     (SET.font==='thick'?row('All text in THICCCBOI','Off uses Geist for descriptions, dates and other small text, which is easier to read in long lists',sw('set-fontall',!!SET.fontAll)):'')+'</section>';
@@ -5295,7 +5309,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311406"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311412"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5702,6 +5716,12 @@ function guideCard(){return '<section class="card set guide"><div class="card-h"
   GUIDE.map(([ic,t,lines],i)=>'<details class="gd"'+(i===0?' open':'')+'><summary><span class="gd-i">'+ic+'</span><span>'+t+'</span><svg class="gd-c" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>').join('')+'</section>'}
 function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
 function applyFont(){const r=document.documentElement,on=SET.font==='thick';r.classList.toggle('f-thick',on);r.classList.toggle('f-thick-all',on&&!!SET.fontAll)}
+// the app's highlight colour (green by default) can be any colour the user picks
+const ACCENTS=[['','Green'],['#3B82F6','Blue'],['#8B5CF6','Purple'],['#EC4899','Pink'],['#F97316','Orange'],['#EF4444','Red'],['#14B8A6','Teal'],['#EAB308','Yellow']];
+function applyAccent(){const r=document.documentElement.style,c=SET.accent;
+  if(!c){['--accent','--accent-soft','--accent-fg'].forEach(k=>r.removeProperty(k));return}
+  const n=parseInt(c.slice(1),16),R=n>>16&255,G=n>>8&255,B=n&255,lum=(0.2126*R+0.7152*G+0.0722*B)/255;
+  r.setProperty('--accent',c);r.setProperty('--accent-soft','color-mix(in srgb,'+c+' 16%,transparent)');r.setProperty('--accent-fg',lum>0.6?'#111214':'#FFFFFF')}
 function applyTheme(){
   const r=document.documentElement;
   if(SET.theme==='light'||SET.theme==='dark'){r.setAttribute('data-theme',SET.theme);r.dataset.wpTheme='1'}
@@ -5768,6 +5788,7 @@ document.addEventListener('click',e=>{
     case 'del-trip':{const id=b.dataset.trip;if(ui.armed!=='deltrip-'+id){ui.armed='deltrip-'+id;b.classList.add('armed');b.textContent='Click again';break}
       ui.armed=null;const name=STORE.trips[id].trip.name;delete STORE.trips[id];if(id===S.id){openTrip(Object.keys(STORE.trips)[0],'trips')}else{save();renderPage(false)}gtoast('Deleted '+name);break}
     case 'set-theme':SET.theme=b.dataset.v;saveSet();applyTheme();renderPage(false);break;
+    case 'set-accent':SET.accent=b.dataset.v||'';saveSet();applyAccent();renderPage(false);try{renderAll()}catch(e){}break;
     case 'set-showkm':SET.showKm=!SET.showKm;saveSet();renderAll();renderPage(false);break;
     case 'set-units':SET.units=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-clock':SET.clock=b.dataset.v;saveSet();renderAll();renderPage(false);break;
@@ -5890,7 +5911,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 // the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
 {let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
-applyTheme();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
+applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
 sheetInit();appSetup();
