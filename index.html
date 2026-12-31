@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311513"></script>
+<script src="config.js?v=202612311524"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -631,10 +631,10 @@ html .pin-extra,html .pin-ghost{background:var(--pin-other,#fff)}
 .pop-acts .pop-rm{margin-left:auto}
 html.ui-flat .pop-acts{gap:2px}
 html.ui-flat .pop-acts .btn:first-child{margin-left:-10px}
-.pop-kind{position:absolute;top:-7px;right:22px;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;transition:color .15s,background-color .15s}
+.pop-kind{position:absolute;top:-7px;right:-8px;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;transition:color .15s,background-color .15s}
 .pop-kind svg{width:16px;height:16px}
 .pop-kind:hover,.pop-kind:focus-visible{color:var(--accent);background:var(--accent-soft)}
-.pop:has(.pop-kind) .pop-tag{padding-right:56px}
+.pop:has(.pop-kind) .pop-tag{padding-right:30px}
 
 /* Dialog */
 .dlg{position:fixed;inset:0;z-index:5000;background:rgba(8,14,12,.45);display:grid;place-items:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
@@ -1202,6 +1202,8 @@ gmp-advanced-marker,gmp-advanced-marker:focus,gmp-advanced-marker:focus-visible,
 .gm-pop.leaflet-popup{position:relative;margin-bottom:20px;cursor:auto;font:inherit}
 .gm-pop .leaflet-popup-tip-container{position:relative;margin-top:-1px}
 .gm-pop .leaflet-popup-close-button{cursor:pointer}
+/* no × on map popups: tap anywhere on the map to close them */
+.leaflet-popup-close-button{display:none!important}
 .gst{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 .gst.ok{background:color-mix(in srgb,#16A34A 16%,transparent);color:#15803D}
 .gst.bad{background:color-mix(in srgb,#DC2626 14%,transparent);color:#B91C1C}
@@ -1499,6 +1501,8 @@ html.ui-flat .tabs .tab+.tab{box-shadow:none}
 html.ui-flat .tpick{background:none!important;padding-left:2px;padding-right:2px}
 html.ui-flat .tpick:hover{background:none!important;text-decoration:underline;text-underline-offset:3px}
 /* icon tiles are circles, not squares */
+/* the picked or hovered stop is a soft bubble */
+html.ui-flat .row.row.row{border-radius:14px!important}
 html.ui-flat .bico.bico.bico,html.ui-flat .tg-ico.tg-ico.tg-ico{border-radius:50%!important}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
@@ -1592,7 +1596,7 @@ html.ui-flat .toast,html.ui-flat .banner{border-radius:10px}
       <button class="keybtn" data-act="toggle-key" aria-expanded="false">Map key</button>
       <div class="legend">
         <span><i class="lg-c"></i>Itinerary stop</span>
-        <span><i class="lg-d"></i>Extra for a day</span>
+        <span><i class="lg-d"></i>If there’s time</span>
                 <span><i class="lg-tr"></i>Between cities</span>
         <span><i class="lg-home"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 7.4 8 3l5.2 4.4"/><path d="M4.3 6.3V13h7.4V6.3"/></svg></i>Hotel</span>
         <i class="lg-sep"></i>
@@ -3092,7 +3096,7 @@ function openShare(){
     box('hotels','Hotel names','Where you’re staying each night')+box('travel','Travel details','Train, flight or bus numbers and times, never codes or seats')+
     '<div class="share-more"><small class="share-mh">More you can include</small>'+
     box('times','Times at each stop','When you’ll get to each place')+box('icons','Tag icons','The little icon beside each stop, like 🍽️ or 🏛️')+
-    box('moves','Getting between stops','How you get to each stop and how long it takes, like 🚶 12 min walk')+box('extras','Extra places','The nice-to-see places you saved on each day, not just the main stops')+
+    box('moves','Getting between stops','How you get to each stop and how long it takes, like 🚶 12 min walk')+box('extras','If there\u2019s time places','The nice-to-see places you saved on each day, not just the main stops')+
     box('flights','Flights there and back','Your Getting there and Going home flights: dates, times, airports and flight numbers, never booking numbers or seats')+
     box('notes','Stop notes','The notes you wrote on each stop')+'</div>'+
     '<div class="share-link"><input class="inp" id="f-slink" readonly value="Making link…" aria-label="Share link"></div><p class="modehint" id="f-sinfo"></p>'+
@@ -3304,10 +3308,10 @@ function popupHtml(p){
   const t=tagOf(p);let meta;
   if(p.main){const x=planOf(p);meta=dayName(p.day)+' · stop '+p.order+' of '+mains(p.day).length+(x?' · arrive about '+clock(x.arrive):'');
     if(x&&x.leg)meta+='<br>'+MODES[x.leg.mode].icon+' '+MODES[x.leg.mode].label+' '+dur(x.leg.min)+' from '+esc(x.leg.from.name)}
-  else if(p.day)meta='Extra for '+dayName(p.day);
+  else if(p.day)meta='If there\u2019s time \u00b7 '+dayName(p.day);
   else meta='Saved, not scheduled';
   // the rarely used "on the route / off the route" switch is a small icon up top
-  const kind=p.main?'<button class="pop-kind" data-pact="demote" data-id="'+p.id+'" title="Take it off the route (it stays on the map as an extra)" aria-label="Take it off the route"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 16.5 10 10 16.5 3.5 10z"/></svg></button>'
+  const kind=p.main?'<button class="pop-kind" data-pact="demote" data-id="'+p.id+'" title="Move to If there\u2019s time (stays on the map, off the route)" aria-label="Take it off the route"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 16.5 10 10 16.5 3.5 10z"/></svg></button>'
     :'<button class="pop-kind" data-pact="promote" data-id="'+p.id+'" title="Add it to the route as a numbered stop" aria-label="Add it to the route"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 7v6M7 10h6"/></svg></button>';
   return '<div class="pop">'+kind+'<div class="pop-tag" style="--c:'+esc(t.color)+'"><i></i>'+esc(t.icon)+' '+esc(t.name)+'</div>'+
     '<h3>'+esc(p.name)+'</h3><p class="pop-meta">'+meta+'</p>'+
@@ -3332,13 +3336,13 @@ function savedIcon(l){const t=TAGS.find(x=>x.id===l.tag)||{icon:'📍',color:'#6
   return ML.divIcon({className:'',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-10],html:'<div class="pin pin-saved" style="--c:'+esc(t.color)+'">'+emo(t.icon,12)+'</div>'})}
 function savedPopup(l){const t=TAGS.find(x=>x.id===l.tag)||{icon:'📍',name:'Saved'};
   return '<div class="pop"><div class="pop-tag">'+esc(t.icon)+' '+esc(t.name)+' · Saved</div><h3>'+esc(l.name)+'</h3>'+(l.city?'<p class="pop-meta">'+esc([l.city,l.country].filter(Boolean).join(', '))+'</p>':'')+(l.notes?'<p class="pop-notes">'+esc(l.notes)+'</p>':'')+
-    '<div class="pop-acts"><button class="btn small primary" data-pact="lib-day" data-lib="'+l.id+'">Add to a day</button><button class="btn small" data-pact="lib-open" data-lib="'+l.id+'">Edit</button></div></div>'}
+    '<div class="pop-acts"><button class="btn small primary" data-pact="lib-day" data-main="1" data-lib="'+l.id+'">Add as a stop</button><button class="btn small primary" data-pact="lib-day" data-lib="'+l.id+'">If there\u2019s time</button><button class="btn small" data-pact="lib-open" data-lib="'+l.id+'">Edit</button></div></div>'}
 function renderSavedLayer(){
   const vis=savedVisible(),now=new Set(vis.map(l=>l.id));
   Object.keys(savedMarkers).forEach(id=>{if(!now.has(id)){const m=savedMarkers[id];delete savedMarkers[id];try{m.remove()}catch(e){}}});
   vis.forEach(l=>{const key=l.tag+'|'+l.lat+'|'+l.lng;let m=savedMarkers[l.id];if(m&&m._wk===key)return;if(m){try{m.remove()}catch(e){}}
     m=ML.marker([l.lat,l.lng],{icon:savedIcon(l),draggable:false,title:l.name,zIndexOffset:-500});m._wk=key;
-    m.bindPopup(()=>{const x=STORE.library.find(y=>y.id===l.id);return x?savedPopup(x):''},{maxWidth:260,autoPanPadding:[30,30]});m.addTo(map);savedMarkers[l.id]=m});
+    m.bindPopup(()=>{const x=STORE.library.find(y=>y.id===l.id);return x?savedPopup(x):''},{maxWidth:330,minWidth:280,autoPanPadding:[30,30]});m.addTo(map);savedMarkers[l.id]=m});
   const tg=$('savedtog');if(tg){tg.hidden=!STORE.library.some(l=>l.lat!=null);tg.setAttribute('aria-pressed',!!SET.showSaved)}}
 function renderMap(){
   const vis=S.places.filter(visible),now=new Set(vis.map(p=>p.id));
@@ -3388,7 +3392,7 @@ map.on('popupopen',e=>{
     const a=b.dataset.pact;
     if(a==='cmode'){map.closePopup();const d=S.days.find(x=>x.id===b.dataset.day);if(d){d.tmode=d.mmode=b.dataset.mode;commit()}return}
     if(a==='hmode'){map.closePopup();setHleg(b.dataset.day,b.dataset.part,b.dataset.mode);return}
-    if(a==='lib-day'){const l=STORE.library.find(x=>x.id===b.dataset.lib);map.closePopup();if(l)openAddToTrip(l);return}
+    if(a==='lib-day'){const l=STORE.library.find(x=>x.id===b.dataset.lib);map.closePopup();if(l)openAddToTrip(l,!!b.dataset.main);return}
     if(a==='lib-open'){const l=STORE.library.find(x=>x.id===b.dataset.lib);map.closePopup();if(l){ui.libReturn='plan';openLib(l)}return}
     if(a==='move-stay'){const m=stayMarkers[b.dataset.stay];map.closePopup();if(m)setMoving(m,true);return}
     if(a==='move'){const m=markers[b.dataset.id];map.closePopup();if(m)setMoving(m,true);return}
@@ -3631,7 +3635,7 @@ function daySection(d,i,part,tr,cty){let h='';const DN=part==='a'&&SET.dayNum===
       h+='<li class="empty-li"><span class="add-btns"><button class="add-first" data-act="add-stop" data-day="'+d.id+'"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>Add a stop</button></span><span>or drag one here from another day</span></li></ol>';
       if(plan.length&&part!=='a')h+='<div class="addstop" data-flip="ast-'+d.id+'"><button class="add-row" data-act="add-stop" data-day="'+d.id+'"><span class="add-dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></span>Add a stop</button></div>';
       if(xs.length){const xc=(S.view.xcol||[]).includes(d.id);
-        h+='<div class="xwrap'+(xc?' xcol':'')+'" data-flip="sh-'+d.id+'"><button class="sub-h xtoggle" data-act="toggle-extras" data-day="'+d.id+'" aria-expanded="'+!xc+'">'+CHEV+'<span>Extras if there is time</span><span class="xcount">'+xs.length+'</span></button>'+
+        h+='<div class="xwrap'+(xc?' xcol':'')+'" data-flip="sh-'+d.id+'"><button class="sub-h xtoggle" data-act="toggle-extras" data-day="'+d.id+'" aria-expanded="'+!xc+'">'+CHEV+'<span>If there\u2019s time</span><span class="xcount">'+xs.length+'</span></button>'+
           '<div class="xbody"><div class="xinner"><ul class="extras">'+xs.map(p=>rowExtra(p,false)).join('')+'</ul></div></div></div>'}
       h+='</div></div></section>';
   return h}
@@ -3803,7 +3807,7 @@ function openPlace(p,preset){
     '<div class="field"><span>Tag</span><input class="inp tagfind" id="f-tagq" placeholder="Find a tag" autocomplete="off" aria-label="Find a tag"><div class="pick tagpick" id="f-tags">'+tagOrder(ui.form.tag).map(t=>'<button type="button" class="chip" style="--tc:'+esc(t.color)+'" data-act="pick-tag" data-tag="'+t.id+'" aria-pressed="'+(ui.form.tag===t.id)+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+'<button type="button" class="linkbtn" data-act="new-tag-from-place">+ New tag</button></div><p class="modehint tagsug" id="f-tagsug"'+(ui.form.tagGuess?'':' hidden')+'>'+(ui.form.tagGuess?tagSugText(ui.form.tag):'')+'</p></div>'+
     '<div class="field"><span>How important</span><div class="kind" id="f-kind">'+
       '<button type="button" data-act="pick-kind" data-kind="main" aria-pressed="'+ui.form.main+'"><i class="k-c"></i><span>Itinerary stop<small>Numbered, on the route</small></span></button>'+
-      '<button type="button" data-act="pick-kind" data-kind="extra" aria-pressed="'+!ui.form.main+'"><i class="k-d"></i><span>Extra<small>On the map, off the route</small></span></button></div></div>'+
+      '<button type="button" data-act="pick-kind" data-kind="extra" aria-pressed="'+!ui.form.main+'"><i class="k-d"></i><span>If there\u2019s time<small>On the map, not on the route</small></span></button></div></div>'+
     '<div class="field"><label for="f-day">Day</label><select class="inp" id="f-day"><option value="">Not on a day (keep in Saved places)</option>'+S.days.map((d,i)=>'<option value="'+d.id+'"'+(day===d.id?' selected':'')+'>Day '+dn(i)+' · '+fmt(dayDate(i),{weekday:'short',month:'short',day:'numeric'})+'</option>').join('')+'</select></div>'+
     '<div class="field" id="f-modefield"></div>'+
     '<div class="field"><label for="f-stay">Time here</label><select class="inp" id="f-stay">'+stayOpts(p?(p.stay||60):60)+'</select></div>'+
@@ -4263,7 +4267,7 @@ function savePlace(){
   const f=ui.form,name=$('f-name').value.trim(),day=$('f-day').value||null,notes=$('f-notes').value.trim();
   const err=m=>{$('f-err').textContent=m;$('f-err').hidden=false};
   if(!name)return err('Give the place a name.');
-  if(f.main&&!day)return err('Pick a day to put this on the itinerary, or make it an extra.');
+  if(f.main&&!day)return err('Pick a day to put this on the itinerary, or choose If there\u2019s time.');
   let p=S.places.find(x=>x.id===f.id);
   if(!day){
     const near=nearestCity(f.lat,f.lng);
@@ -4307,7 +4311,7 @@ function openTag(t,fromPlace){
 function updateTagPreview(){
   const f=ui.form,el=$('f-prev');if(!el)return;
   el.innerHTML='<div><div class="pin pin-main" style="--c:'+DAY_COLORS[0]+'">'+emo(f.icon,16)+'<span class="pin-num">1</span></div>Itinerary stop</div>'+
-    '<div><div class="pin pin-extra" style="--c:'+esc(f.color)+'">'+emo(f.icon,13)+'</div>Extra</div>';
+    '<div><div class="pin pin-extra" style="--c:'+esc(f.color)+'">'+emo(f.icon,13)+'</div>If there\u2019s time</div>';
   document.querySelectorAll('#f-icons [data-icon]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.icon===f.icon));
   document.querySelectorAll('#f-colors [data-color]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===f.color));
 }
@@ -5132,13 +5136,13 @@ function bestDay(T,l){
   if(l.lat!=null){let best=null,bd=1e9;T.places.forEach(p=>{if(!p.day||p.lat==null)return;const d=(p.lat-l.lat)**2+(p.lng-l.lng)**2;if(d<bd){bd=d;best=p.day}});
     T.stays.forEach((st,k)=>{if(st.lat==null)return;const d=(st.lat-l.lat)**2+(st.lng-l.lng)**2;if(d<bd){const dd=T.days[Math.max(0,Math.min(T.days.length-1,st.ci))];if(dd){bd=d;best=dd.id}}});
     if(best&&bd<1)return best}const c=T.cities.find(c=>c.name.toLowerCase()===String(l.city||'').toLowerCase());const d=c&&T.days.find(d=>d.city===c.id);return (d||T.days[0]||{}).id}
-function openAddToTrip(l){
-  ui.dlg='addtrip';ui.form={id:l.id,main:false,trip:S.id};
+function openAddToTrip(l,main){
+  main=!!main;ui.dlg='addtrip';ui.form={id:l.id,main,trip:S.id};
   const ids=Object.keys(STORE.trips),T=S;
   openDlg('<h2>Add to a trip</h2><p class="modehint" style="margin:-8px 0 0">'+esc(l.name)+(l.city?' · '+esc(l.city):'')+'</p>'+
     '<div class="field"><label for="f-att">Trip</label><select class="inp" id="f-att">'+ids.map(id=>'<option value="'+id+'"'+(id===S.id?' selected':'')+'>'+esc(STORE.trips[id].trip.name)+'</option>').join('')+'</select></div>'+
     '<div class="field"><label for="f-atd">Day</label><select class="inp" id="f-atd">'+tripDayOptions(T,bestDay(T,l))+'</select><div class="modehint" id="f-athint"></div></div>'+
-    '<div class="field"><span>Add it as</span><div class="kind" id="f-atk"><button type="button" data-act="at-kind" data-kind="main" aria-pressed="false"><i class="k-c"></i><span>Itinerary stop<small>Numbered, on the route</small></span></button><button type="button" data-act="at-kind" data-kind="extra" aria-pressed="true"><i class="k-d"></i><span>Extra<small>On the map, off the route</small></span></button></div></div>'+
+    '<div class="field"><span>Add it as</span><div class="kind" id="f-atk"><button type="button" data-act="at-kind" data-kind="main" aria-pressed="'+main+'"><i class="k-c"></i><span>Itinerary stop<small>Numbered, on the route</small></span></button><button type="button" data-act="at-kind" data-kind="extra" aria-pressed="'+!main+'"><i class="k-d"></i><span>If there\u2019s time<small>On the map, not on the route</small></span></button></div></div>'+
     '<p class="err" id="f-err" hidden></p><div class="dlg-acts"><span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="at-save">Add to trip</button></div>');
   atHint();
 }
@@ -5461,7 +5465,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311513"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311524"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5863,7 +5867,7 @@ function refreshPills(){document.querySelectorAll('.pill').forEach(ind=>{const b
   ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';void ind.offsetWidth;ind.style.transition=''});ui.pills={}}
 document.addEventListener('scroll',e=>{const t=e.target===document?document.documentElement:e.target;if(!t||!t.classList)return;
   if(!t.classList.contains('is-scrolling'))t.classList.add('is-scrolling');clearTimeout(t.__sbt);t.__sbt=setTimeout(()=>t.classList.remove('is-scrolling'),900)},{capture:true,passive:true});
-const GUIDE=[["🧭", "Getting started", ["S&K Adventures plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip.", "On a computer, drag the right edge of the trip panel to make it wider or narrower so long names fit. Double-click the edge to reset it."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the extra places and shows just your main stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, private transport (like an airport pickup), tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready.", "Every place and hotel you add to a trip goes into Saved places too, under its city and its tag (hotels under <b>Hotel</b>). If the app can\u2019t tell which tag a place belongs under, it asks you.", "Settings &gt; Account &gt; <b>Sample data</b> removes the example trips and saved places in one tap, and can add them back."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, extra places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. S&K Adventures never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color, and sort them A to Z or by how many places use them. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add S&K Adventures to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
+const GUIDE=[["🧭", "Getting started", ["S&K Adventures plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip.", "On a computer, drag the right edge of the trip panel to make it wider or narrower so long names fit. Double-click the edge to reset it."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the If there\u2019s time places and shows just your numbered stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, private transport (like an airport pickup), tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready.", "Every place and hotel you add to a trip goes into Saved places too, under its city and its tag (hotels under <b>Hotel</b>). If the app can\u2019t tell which tag a place belongs under, it asks you.", "Settings &gt; Account &gt; <b>Sample data</b> removes the example trips and saved places in one tap, and can add them back."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, If there\u2019s time places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. S&K Adventures never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color, and sort them A to Z or by how many places use them. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add S&K Adventures to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
 function guideCard(){return '<section class="card set guide"><div class="card-h"><h2>How S&K Adventures works</h2></div><p class="muted">A quick guide to every part of the app. Tap a section to open it.</p>'+
   GUIDE.map(([ic,t,lines],i)=>'<details class="gd"'+(i===0?' open':'')+'><summary><span class="gd-i">'+ic+'</span><span>'+t+'</span><svg class="gd-c" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>').join('')+'</section>'}
 function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
