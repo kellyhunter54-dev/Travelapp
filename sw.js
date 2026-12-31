@@ -1,5 +1,5 @@
 /* Waypoint Planner service worker: makes the app open offline and keeps it up to date. */
-const VERSION = '20261230-2252';
+const VERSION = '20261230-2303';
 const RUNTIME = 'waypoint-runtime';
 const TILES = 'waypoint-tiles';
 const MAX_TILES = 1500;
@@ -14,7 +14,8 @@ const CORE = [
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
   './icons/icon.svg',
-  './lib/leaflet-1.9.4.js'
+  './lib/leaflet-1.9.4.js',
+  './airports.js'
 ];
 
 self.addEventListener('install', event => {
