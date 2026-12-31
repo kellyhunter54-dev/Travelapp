@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311148"></script>
+<script src="config.js?v=202612311150"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1371,7 +1371,8 @@ html.ui-flat .srch-tagf .chip[aria-pressed="true"]{box-shadow:none}
 /* buttons: quiet, no glow; the main action is a soft green, not a solid block */
 html.ui-flat .btn{border-radius:10px;box-shadow:none}
 html.ui-flat .btn.primary{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);box-shadow:none}
-html.ui-flat .btn.primary:hover{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
+html.ui-flat .btn.primary,html.ui-flat .btn.primary:hover{background:none;border-color:transparent;box-shadow:none}
+html.ui-flat .btn.primary:hover{color:color-mix(in srgb,var(--accent) 80%,var(--fg))}
 html.ui-flat .toggle{border-radius:10px}
 html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
 
@@ -5256,7 +5257,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311148"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311150"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
