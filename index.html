@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311412"></script>
+<script src="config.js?v=202612311420"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -118,6 +118,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 html.side-resizing,html.side-resizing *{cursor:col-resize!important;user-select:none!important}
 html.side-resizing .mapwrap{pointer-events:none}
 @media (max-width:820px){.side-grip{display:none}}
+.daycols{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end}.dcol{position:relative;flex:none;width:26px;height:26px;border-radius:50%;background:var(--sc);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 1px var(--line)}.dcol b{font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none}.dcol input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .accents{gap:8px}.acc-custom{position:relative;width:28px;height:28px;border-radius:50%;background:var(--sc);box-shadow:0 0 0 1px var(--line);cursor:pointer;overflow:hidden}.acc-custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .tag-sort{display:inline-flex;align-items:center;gap:8px;margin-left:auto;margin-right:8px}.tag-sort label{font-size:13px;color:var(--muted)}.tag-sort select{height:34px;padding:0 30px 0 10px;width:auto;font-size:13.5px}
 .guide .muted{margin:-4px 0 10px}
@@ -1405,7 +1406,7 @@ html.ui-flat .status{background:none!important;box-shadow:none!important;padding
 html.ui-flat .status.plan{color:var(--planned)}
 html.ui-flat .status.paid{color:var(--accent)}
 html.ui-flat .status:hover{filter:brightness(1.2)}
-html.ui-flat :is(#f-cpaid,#f-xp) button[data-v="0"][aria-pressed="true"]{color:var(--planned);background:color-mix(in srgb,var(--planned) 14%,var(--surface))}
+html.ui-flat :is(#f-cpaid,#f-xp) button[data-v="0"][aria-pressed="true"]{color:var(--planned);background:none}
 html.ui-flat :is(#f-cpaid,#f-xp) button[data-v="1"][aria-pressed="true"]{color:var(--accent)}
 html.ui-flat .toggle{border-radius:10px}
 html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
@@ -1451,11 +1452,13 @@ html.ui-flat .rcity:hover{translate:none;background:var(--surface-2)}
 html.ui-flat .tcard:hover{translate:none;box-shadow:none;background:var(--surface-2)}
 html.ui-flat .tcard.cur{box-shadow:inset 0 0 0 1px var(--accent);position:relative;z-index:1}
 html.ui-flat .tc-strip{display:none}
-html.ui-flat .sseg{gap:0;padding:0;background:var(--surface);box-shadow:none;border:1px solid var(--line);overflow:hidden}
-html.ui-flat .sseg button{border-radius:0;padding:7px 14px;box-shadow:none}
-html.ui-flat .sseg button+button{box-shadow:inset 1px 0 0 var(--line)}
-html.ui-flat .sseg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);box-shadow:none}
-html.ui-flat .sseg button[aria-pressed="true"]+button{box-shadow:inset 1px 0 0 var(--line)}
+/* switches like System / Light / Dark: just words; the picked one is in the highlight colour */
+html.ui-flat .sseg{gap:2px;padding:0;background:none;box-shadow:none;border:0;overflow:visible}
+html.ui-flat .sseg .pill{display:none}
+html.ui-flat .sseg button,html.ui-flat .sseg button+button{border-radius:0;padding:6px 10px;box-shadow:none;background:none;color:var(--muted);font-weight:600}
+html.ui-flat .sseg button:hover{color:var(--fg)}
+html.ui-flat .sseg button[aria-pressed="true"],html.ui-flat .sseg button[aria-pressed="true"]+button[aria-pressed="true"]{background:none;color:var(--accent);box-shadow:none}
+html.ui-flat .sseg button[aria-pressed="true"]+button{box-shadow:none}
 html.ui-flat :is(.cd,.status,.lib-in i,.libcity h3 span,.tagcard,.lib,.tcard,.sseg,.libc-add,.lcity-add,.imp-cities span,.tc-top span){border-radius:0!important}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
@@ -1571,7 +1574,10 @@ html.ui-flat .toast,html.ui-flat .banner{border-radius:10px}
 <script type="text/x-waypoint" id="app-js">
 (function(){
 const KEY='waypoint-planner-v1';
-const DAY_COLORS=['#2F6FDE','#E8590C','#2B8A3E','#AE3EC9','#0C8599','#C2255C','#5F3DC4','#A07800','#E03131','#5C940D'];
+const DAY_DEFAULT=['#2F6FDE','#E8590C','#2B8A3E','#AE3EC9','#0C8599','#C2255C','#5F3DC4','#A07800','#E03131','#5C940D'];
+const DAY_COLORS=DAY_DEFAULT.slice();
+// the colours for Day 1, Day 2 and so on can be changed in Settings > Appearance; after Day 10 they repeat
+function applyDayColors(){const c=(typeof SET!=='undefined'&&SET.dayColors)||[];DAY_DEFAULT.forEach((d,i)=>{DAY_COLORS[i]=/^#[0-9a-f]{6}$/i.test(c[i]||'')?c[i]:d})}
 const MODES={
   walk:{label:'Walk',icon:'🚶',kmh:4.8,extra:0,profile:'foot'},
   bike:{label:'Bike',icon:'🚲',kmh:13,extra:2,profile:'bike'},
@@ -4430,6 +4436,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.dcol!=null){const i=+e.target.dataset.dcol;SET.dayColors=(SET.dayColors||[]).slice();while(SET.dayColors.length<DAY_DEFAULT.length)SET.dayColors.push('');SET.dayColors[i]=e.target.value;saveSet();applyDayColors();renderAll();renderPage(false);return}
   if(e.target.id==='f-accent'){SET.accent=e.target.value;saveSet();applyAccent();renderPage(false);try{renderAll()}catch(err){}return}
   if(e.target.id==='f-tagsort'){SET.tagSort=e.target.value;saveSet();renderPage(false);return}
   const s=e.target;
@@ -4448,6 +4455,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='f-cname'){const cc=$('f-ccountry'),g=guessCountry(e.target.value)||workingCountry();if(cc&&cc.dataset.auto==='1'){cc.value=g;const sh=$('f-ccshow');if(sh)sh.textContent=g||'no country yet'}}
   if(e.target.id==='f-ccountry')e.target.dataset.auto='';
   if(e.target.id==='f-accent'){SET.accent=e.target.value;applyAccent()}
+  if(e.target.dataset&&e.target.dataset.dcol!=null){const l=e.target.closest('.dcol');if(l)l.style.setProperty('--sc',e.target.value)}
   if(e.target.id==='f-tagq')filterTags();
   if(e.target.classList&&e.target.classList.contains('ap-in'))apShow(e.target.dataset.k);
   if(e.target.id==='f-ltagq'){const q=normTxt(e.target.value);document.querySelectorAll('#f-ltags [data-tag]').forEach(b=>{b.hidden=!!q&&!normTxt(b.textContent).includes(q)&&b.dataset.tag!==ui.form.tag})}
@@ -5263,10 +5271,13 @@ function pgSettings(){
     row('Motion','Turn off animations if they feel too busy',seg('set-motion',SET.motion,[['system','Full'],['reduce','Reduced']]))+
     row('<span class="thick-name">THICCCBOI</span> font','Use the bold, round THICCCBOI font for titles, names, menus and buttons',sw('set-font',SET.font==='thick'))+
     (SET.font==='thick'?row('All text in THICCCBOI','Off uses Geist for descriptions, dates and other small text, which is easier to read in long lists',sw('set-fontall',!!SET.fontAll)):'')+'</section>';
-  {const pv=[['⭐','#2F6FDE',1],['🍴','#E8590C',2],['⛩️','#2B8A3E',3],['🛏️','#9C36B5',4]].map(([i,c,n])=>'<div class="pin pin-main" style="--c:'+c+'">'+emo(i,16)+'<span class="pin-num">'+n+'</span></div>').join('')+
+  {const pv=[['⭐',DAY_COLORS[0],1],['🍴',DAY_COLORS[1],2],['⛩️',DAY_COLORS[2],3],['🛏️',DAY_COLORS[3],4]].map(([i,c,n])=>'<div class="pin pin-main" style="--c:'+c+'">'+emo(i,16)+'<span class="pin-num">'+n+'</span></div>').join('')+
      '<div class="pin pin-extra" style="--c:#0891B2">'+emo('📸',13)+'</div>';
    h+='<section class="card set"><div class="card-h"><h2>Map pins</h2></div><div class="pin-prev" aria-hidden="true">'+pv+'</div>'+
     row('Icons','Minimal swaps the colorful emoji for simple line icons',seg('set-icons',SET.icons==='line'?'line':'emoji',[['emoji','Colorful'],['line','Minimal']]))+
+    row('Day colours','Pick the colour for each day. Day 1 uses the first, Day 2 the second, and so on. After Day 10 they start over',
+      '<div class="daycols">'+DAY_COLORS.map((c,i)=>'<label class="dcol" style="--sc:'+c+'" title="Day '+(i+1)+'"><input type="color" data-dcol="'+i+'" value="'+c+'" aria-label="Colour for Day '+(i+1)+'"><b>'+(i+1)+'</b></label>').join('')+
+      (SET.dayColors&&SET.dayColors.some(Boolean)?'<button type="button" class="linkbtn sm" data-act="reset-daycols">Reset</button>':'')+'</div>')+
     row('Day color on','Put each day\u2019s color on the circle or on the ring around it',seg('set-pinday',pinCfg().day,[['fill','Circle'],['ring','Ring']]))+
     row(pinCfg().day==='ring'?'Inside color':'Ring color','The color that isn\u2019t the day color',swatchRow('set-pinother',pinCfg().other,[['#FFFFFF','White'],['#D1D5DB','Light grey'],['#5B626B','Grey'],['#15181C','Black']],'pin-other-c'))+
     (SET.icons==='line'?row('Icon color','Auto picks white or the day color, whichever is easier to see',swatchRow('set-pinicon',pinCfg().icon,[['#FFFFFF','White'],['#9CA3AF','Grey'],['#15181C','Black']],'pin-icon-c',true)):'')+'</section>'}
@@ -5309,7 +5320,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311412"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311420"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5788,6 +5799,7 @@ document.addEventListener('click',e=>{
     case 'del-trip':{const id=b.dataset.trip;if(ui.armed!=='deltrip-'+id){ui.armed='deltrip-'+id;b.classList.add('armed');b.textContent='Click again';break}
       ui.armed=null;const name=STORE.trips[id].trip.name;delete STORE.trips[id];if(id===S.id){openTrip(Object.keys(STORE.trips)[0],'trips')}else{save();renderPage(false)}gtoast('Deleted '+name);break}
     case 'set-theme':SET.theme=b.dataset.v;saveSet();applyTheme();renderPage(false);break;
+    case 'reset-daycols':SET.dayColors=[];saveSet();applyDayColors();renderAll();renderPage(false);break;
     case 'set-accent':SET.accent=b.dataset.v||'';saveSet();applyAccent();renderPage(false);try{renderAll()}catch(e){}break;
     case 'set-showkm':SET.showKm=!SET.showKm;saveSet();renderAll();renderPage(false);break;
     case 'set-units':SET.units=b.dataset.v;saveSet();renderAll();renderPage(false);break;
@@ -5911,7 +5923,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 // the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
 {let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
-applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
+applyDayColors();applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
 sheetInit();appSetup();
