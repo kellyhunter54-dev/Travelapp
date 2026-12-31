@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311027"></script>
+<script src="config.js?v=202612311036"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -47,8 +47,7 @@
 
 [hidden]{display:none!important}
 /* scrollbars stay hidden and only show a thin bar while you're scrolling */
-html{scrollbar-color:transparent transparent;scrollbar-width:thin}
-.is-scrolling{scrollbar-color:color-mix(in srgb,var(--fg) 32%,transparent) transparent}
+@supports not selector(::-webkit-scrollbar){html{scrollbar-color:transparent transparent;scrollbar-width:thin}.is-scrolling{scrollbar-color:color-mix(in srgb,var(--fg) 32%,transparent) transparent}}
 ::-webkit-scrollbar{width:6px;height:6px;background:transparent}
 ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-button{display:none;width:0;height:0}
@@ -71,7 +70,6 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .sf-btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:var(--surface);padding:14px 10px;font-weight:600;font-size:14px;color:var(--fg);transition:background-color .18s ease,color .18s ease}
 .sf-btn svg{width:19px;height:19px;color:var(--accent);transition:transform .25s var(--spring,ease)}
 .sf-btn:hover{background:var(--accent-soft)}
-.sf-btn[data-act="add-location"]{background:var(--accent);color:var(--accent-fg)}.sf-btn[data-act="add-location"] svg{color:var(--accent-fg)}.sf-btn[data-act="add-location"]:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
 .sf-btn:hover svg{transform:scale(1.12)}
 .sf-btn:active{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
 .side-head{position:relative;padding:18px 18px 12px;border-bottom:1px solid var(--line);display:grid;gap:4px}
@@ -365,6 +363,9 @@ path.rt-transit{stroke:var(--transit)}
 .add-dot svg{width:12px;height:12px}
 .add-row:hover{color:var(--fg);background:var(--surface-2)}
 .add-row:hover .add-dot{box-shadow:inset 0 0 0 1.5px var(--dc);color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,var(--surface))}
+/* "Add a stop" in green so it's easy to spot */
+.add-row{color:var(--accent)}.add-row .add-dot{color:var(--accent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent);background:var(--accent-soft)}
+.add-row:hover{color:var(--accent);background:var(--accent-soft)}.add-row:hover .add-dot{color:var(--accent-fg);background:var(--accent);box-shadow:none}
 .add-first{display:inline-flex;align-items:center;gap:6px;border:0;background:color-mix(in srgb,var(--dc,var(--accent)) 12%,var(--surface));color:var(--fg);border-radius:9px;padding:7px 12px;font-weight:600;font-size:13.5px;transition:background-color .15s ease}
 .add-first svg{width:13px;height:13px;color:var(--dc,var(--accent))}
 .add-first:hover{background:color-mix(in srgb,var(--dc,var(--accent)) 20%,var(--surface))}
@@ -1382,6 +1383,10 @@ html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
 html.ui-flat .rail-logo{border-radius:12px}
 html.ui-flat .rail-btn{text-transform:uppercase;letter-spacing:.06em;font-size:9.5px}
 html.ui-flat .bkcard{border-left:0}
+/* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
+html.ui-flat .side-scroll .day{margin:0 -14px;padding:10px 14px}
+html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
+html.ui-flat .day.focus{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--dc) 30%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--dc) 30%,transparent)}
 html.ui-flat :is(.card,.btn,.inp,select,textarea,.seg,.sseg,.tabs,.settabs,.srch-tabs,.chips,.chip,.toggle:not(.swonly),.dlg-card,.trip-end,.blist,.bk,.bkcard,.te-empty,.stats,.stat,.legend,.keybtn,.toast,.gtoast,.banner,.row,.day,.tsw,.code,.bkc-code,.qmenu,.qpop,.pop,.ap-list,.ap-item,.sf-btn,.ib,.side-cog,.side-share,.bico,.rail-logo,.rail-btn,.tpick,.pill,.legrow,.hst,.imp-list,.share-link,.sv-tr,.seg button,.tab,.settab,.srch-tabs button,.qopt,.leaflet-popup-content-wrapper,.leaflet-bar,.leaflet-bar a,.gm-host,.mapwrap,.mapcol,.side,.rail,.page,.tmenu,.menu,.dial){border-radius:0!important}
 
 /* list items share one outline with hairlines between, like a table */
@@ -5206,7 +5211,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311027"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311036"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
