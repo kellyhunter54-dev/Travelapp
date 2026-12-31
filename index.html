@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311533"></script>
+<script src="config.js?v=202612311542"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -2146,7 +2146,15 @@ function normalize(t){
 const TKEY='waypoint-trips-v1',SKEY='waypoint-settings-v1';
 let SET={theme:'system',units:'km',clock:'12',currency:'EUR',view:'plan',map:'illustrated',motion:'system',start:'last'};
 try{Object.assign(SET,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
-function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET))}catch(e){}}
+// your own day colours have to be in place before anything is drawn, or the first screen uses the defaults
+applyDayColors();
+// save on top of what's stored, so a second window of the app (or the installed app next to a browser tab) can't wipe a change made in the other one
+let SET_SEEN=JSON.stringify(SET);
+function saveSet(){try{const now=JSON.parse(localStorage.getItem(SKEY)||'{}'),was=JSON.parse(SET_SEEN);Object.keys(now).forEach(k=>{if(!(k in SET)||JSON.stringify(SET[k])===JSON.stringify(was[k])&&JSON.stringify(now[k])!==JSON.stringify(was[k]))SET[k]=now[k]})}catch(e){}
+  try{SET_SEEN=JSON.stringify(SET);localStorage.setItem(SKEY,SET_SEEN)}catch(e){}}
+// another window changed a setting: pick it up here too
+window.addEventListener('storage',e=>{if(e.key!==SKEY||!e.newValue)return;try{const n=JSON.parse(e.newValue),view=SET.view;Object.assign(SET,n);SET.view=view;SET_SEEN=JSON.stringify(SET);
+  applyDayColors();applyTheme();applyAccent();applyFlat();renderAll();if(SET.view!=='plan')renderPage(false)}catch(x){}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.places)&&Array.isArray(s.tags)&&Array.isArray(s.days))return s}catch(e){}return null}
 let STORE=null;try{STORE=JSON.parse(localStorage.getItem(TKEY))}catch(e){}
 if(STORE&&STORE.trips&&STORE.noDemo&&!Object.keys(STORE.trips).length){initStore();const t=blankTrip();STORE.trips[t.id]=t;STORE.current=t.id}
@@ -5468,7 +5476,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311533"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311542"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
