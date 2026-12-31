@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311428"></script>
+<script src="config.js?v=202612311442"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1809,6 +1809,29 @@ function initStore(){
   }
   Object.values(STORE.trips).forEach(t=>{linkTags(t);migrateLoose(t)});
 }
+// the sample trips and sample saved places I made for testing: remove them all, or put them back
+const SAMPLE_LIB_IDS=()=>new Set(sampleLibrary().map(l=>l.id));
+// older versions moved the sample trip's loose places into Saved places with new ids, so match those by name and spot too
+let SAMPLE_PTS=null;
+function isSampleLib(l,ids){if(l.demo||ids.has(l.id))return true;
+  if(!SAMPLE_PTS){SAMPLE_PTS=[];try{[sample(),demoJapan()].forEach(t=>(t.places||[]).forEach(p=>SAMPLE_PTS.push(p)))}catch(e){}}
+  return SAMPLE_PTS.some(p=>normTxt(p.name)===normTxt(l.name)&&Math.abs((l.lat||0)-p.lat)<.002&&Math.abs((l.lng||0)-p.lng)<.002)}
+function blankTrip(){const d=new Date();d.setDate(d.getDate()+30);const t={id:uid('trip'),trip:{name:'My trip',start:d.toISOString().slice(0,10)},cities:[],days:[{id:uid('d'),city:'c1',start:'09:00'}],tags:TAGS,places:[],stays:[],
+  view:{day:'all',mainOnly:false,hidden:[],basemap:'illustrated',collapsed:[]},currency:SET.currency||'EUR'};return normalize(t)}
+function testDataCount(){const ids=SAMPLE_LIB_IDS();return {trips:Object.values(STORE.trips).filter(t=>t.demo).length,lib:STORE.library.filter(l=>isSampleLib(l,ids)).length}}
+function removeTestData(){
+  const ids=SAMPLE_LIB_IDS();Object.values(STORE.trips).forEach(t=>{if(t.demo)delete STORE.trips[t.id]});
+  STORE.library=STORE.library.filter(l=>!isSampleLib(l,ids));
+  Object.values(STORE.trips).forEach(T=>(T.places||[]).forEach(p=>{if(p.libRef&&!STORE.library.some(l=>l.id===p.libRef))delete p.libRef}));
+  STORE.noDemo=1;STORE.demoJp=1;
+  if(!Object.keys(STORE.trips).length){const t=blankTrip();STORE.trips[t.id]=t}
+  if(!STORE.trips[STORE.current])STORE.current=Object.keys(STORE.trips)[0]}
+function addTestData(){
+  delete STORE.noDemo;const out=[];
+  if(!Object.values(STORE.trips).some(t=>t.demo&&t.id!=='trip-demo-japan')){const t=normalize(sampleExtras(sample()));STORE.trips[t.id]=t;out.push(t.id)}
+  if(!STORE.trips['trip-demo-japan']){try{const t=normalize(demoJapan());STORE.trips[t.id]=t}catch(e){}}
+  sample().tags.forEach(x=>{if(!TAGS.some(y=>y.id===x.id))TAGS.push(x)});
+  sampleLibrary().forEach(l=>{if(!STORE.library.some(x=>x.id===l.id))STORE.library.push(l)})}
 function sampleExtras(t){
   t.demo=true;
   t.budget=5000;
@@ -2092,6 +2115,7 @@ try{Object.assign(SET,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.places)&&Array.isArray(s.tags)&&Array.isArray(s.days))return s}catch(e){}return null}
 let STORE=null;try{STORE=JSON.parse(localStorage.getItem(TKEY))}catch(e){}
+if(STORE&&STORE.trips&&STORE.noDemo&&!Object.keys(STORE.trips).length){initStore();const t=blankTrip();STORE.trips[t.id]=t;STORE.current=t.id}
 if(!STORE||!STORE.trips||!Object.keys(STORE.trips).length){const t=load()||sampleExtras(sample());normalize(t);STORE={current:t.id,trips:{[t.id]:t}}}
 initStore();
 // one time: add the 20-day Japan demo next to your trips (delete it any time, it won't come back)
@@ -3743,7 +3767,7 @@ function openPlace(p,preset){
   preset=preset||{};
   const isNew=!p;
   ui.dlg='place';
-  ui.form={id:p?p.id:null,costRef:p?'j:'+p.id:null,tag:p?p.tag:(preset.tag||guessTag(preset.name)||(S.tags[0]||{}).id),main:p?p.main:!!preset.main,lat:p?p.lat:preset.lat,lng:p?p.lng:preset.lng,mode:p&&p.mode&&MODES[p.mode]?p.mode:(preset.mode||null),libRef:p?null:(preset.libRef||null),gid:p?p.gid||null:(preset.gid||null)};
+  ui.form={tagKnown:!!(p||preset.tag||guessTag(preset.name)),id:p?p.id:null,costRef:p?'j:'+p.id:null,tag:p?p.tag:(preset.tag||guessTag(preset.name)||(S.tags[0]||{}).id),main:p?p.main:!!preset.main,lat:p?p.lat:preset.lat,lng:p?p.lng:preset.lng,mode:p&&p.mode&&MODES[p.mode]?p.mode:(preset.mode||null),libRef:p?null:(preset.libRef||null),gid:p?p.gid||null:(preset.gid||null)};
   const day=p?p.day:(preset.day||null);
   ui.form.jr=p&&p.jr?Object.assign({},p.jr):{kind:guessJk(p?p.name:preset.name)};ui.form.jrBase=day?isoOf(dayDate(dayIdx(day))):null;
   openDlg('<h2>'+(isNew?'New place':'Edit place')+'</h2>'+
@@ -3804,8 +3828,9 @@ function saveStay(){
   const clash=S.stays.find(o=>o.id!==f.id&&Math.max(o.ci,ci)<Math.min(o.co,co));
   if(clash)return err('Those nights overlap with '+clash.name+'. Change the dates on one of them.');
   let st=S.stays.find(x=>x.id===f.id);
-  if(!st){st={id:uid('s'),lat:f.lat,lng:f.lng};S.stays.push(st)}
+  const newSt=!st;if(!st){st={id:uid('s'),lat:f.lat,lng:f.lng};S.stays.push(st)}
   Object.assign(st,{name,ci,co,notes});if(f.gid)st.gid=f.gid;
+  if(newSt){const d=S.days[st.ci];autoSave(st,ensureHotelTag(),d?S.cities.find(c=>c.id===d.city):null)}
   saveCost('s:'+st.id,st.name,'lodging',S.days[st.ci]?S.days[st.ci].id:'before');
   S.places.forEach(p=>{if(p.stayRef===st.id)p.name=st.name});
   closeDlg();commit();
@@ -4109,12 +4134,27 @@ function saveCity(){
       if(take.length===open.length)S.cities.splice(S.cities.indexOf(ph),1)}
     else S.cities.push(c);
     for(let j=0;j<n;j++)insertDayAt(S.days.length,{id:uid('d'),city:c.id,start:'09:00'},j>0);
+    if(c.lat!=null)autoSave({name:c.name,lat:c.lat,lng:c.lng},cityTag(),c);
     // arrive on the last day in the previous city: that day becomes day 1 here, so one day is freed
     const sh=$('f-cshare');
     if(sh&&sh.checked){const f=cityDays(c.id)[0];if(f&&canTravelEarly(f)&&moveTravel(f,true)){const ds=cityDays(c.id),last=ds[ds.length-1];
       if(last&&!S.places.some(p=>p.day===last.id)){if(ph){if(!S.cities.includes(ph))S.cities.push(ph);last.city=ph.id}else removeDayAt(dayIdx(last.id))}}}}
   closeDlg();commit();
 }
+// anything you add to a trip (a city, a place or a hotel) also lands in Saved places
+function libFind(o){return STORE.library.find(l=>(o.libRef&&l.id===o.libRef)||(o.gid&&l.gid&&l.gid===o.gid)||(normTxt(l.name)===normTxt(o.name)&&l.lat!=null&&o.lat!=null&&Math.abs(l.lat-o.lat)<.002&&Math.abs(l.lng-o.lng)<.002))}
+function cityOfDay(dayId){const d=dayId&&S.days.find(x=>x.id===dayId);return d?S.cities.find(c=>c.id===d.city):null}
+function autoSave(o,tag,where){
+  if(!o||!o.name||o.lat==null||o.lng==null||!Array.isArray(STORE.library))return null;
+  let l=libFind(o);if(l)return l;
+  const c=where||nearestCity(o.lat,o.lng);
+  l={id:uid('l'),name:o.name,lat:+o.lat,lng:+o.lng,tag,notes:o.notes||'',country:c?c.country||'':'',city:c?c.name:''};if(o.gid)l.gid=o.gid;if(S&&S.demo)l.demo=true;
+  STORE.library.push(l);return l}
+function cityTag(){let t=TAGS.find(x=>/^(city|cities)$/i.test(normTxt(x.name)));if(!t){t={id:uid('t'),name:'City',icon:'🏙️',color:'#0EA5E9'};TAGS.push(t)}return t.id}
+function askLibTag(pid){const p=S.places.find(x=>x.id===pid);if(!p)return;ui.dlg='libtag';ui.form={pid};
+  openDlg('<h2>Which tag?</h2><p class="muted">'+esc(p.name)+' is going into Saved places too. Pick the tag it belongs under.</p>'+
+    '<div class="pick tagpick">'+tagOrder(p.tag).map(t=>'<button type="button" class="chip" style="--tc:'+esc(t.color)+'" data-act="libtag-pick" data-tag="'+t.id+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+'</div>'+
+    '<div class="dlg-acts"><span class="spacer"></span><button class="btn" data-act="close">Don\u2019t save it</button></div>')}
 function ensureHotelTag(){let t=S.tags.find(x=>x.name.toLowerCase()==='hotel');if(!t){t={id:uid('t'),name:'Hotel',icon:'🛏️',color:'#334155'};S.tags.push(t)}return t.id}
 function stayAsStop(){
   const st=S.stays.find(x=>x.id===ui.form.id),day=$('f-sday').value;if(!st||!day)return;
@@ -4169,7 +4209,9 @@ function savePlace(){
   if(!p.main)p.order=0;
   if(prevDay)renumber(prevDay);if(day)renumber(day);
   if(!S.tags.some(t=>t.id===p.tag)&&S.tags[0])p.tag=S.tags[0].id;
-  closeDlg();commit();
+  let ask=null;
+  if(!(p.libRef&&STORE.library.some(l=>l.id===p.libRef))){const l0=libFind(p);if(l0)p.libRef=l0.id;else if(f.tagKnown){const l=autoSave(p,p.tag,cityOfDay(p.day));if(l)p.libRef=l.id}else ask=p.id}
+  closeDlg();commit();if(ask)askLibTag(ask);
 }
 function openTag(t,fromPlace){
   ui.dlg='tag';
@@ -4434,7 +4476,8 @@ document.addEventListener('click',e=>{
     case 'edit-tag':openTag(S.tags.find(t=>t.id===b.dataset.tag));break;
     case 'new-tag-from-place':{const back={form:Object.assign({},ui.form),name:$('f-name').value,notes:$('f-notes').value,day:$('f-day').value||null,stay:$('f-stay').value};openTag(null,back);break}
     case 'pick-jkind':pickJkind(b.dataset.jk);break;
-    case 'pick-tag':ui.form.tag=b.dataset.tag;syncPlaceForm();break;
+    case 'pick-tag':ui.form.tag=b.dataset.tag;ui.form.tagKnown=true;syncPlaceForm();break;
+    case 'libtag-pick':{const q=S.places.find(x=>x.id===ui.form.pid),t=TAGS.find(x=>x.id===b.dataset.tag);closeDlg();if(!q||!t)break;q.tag=t.id;const l=autoSave(q,t.id,cityOfDay(q.day));if(l)q.libRef=l.id;commit();gtoast('Saved '+q.name+' to Saved places under '+t.name);break}
     case 'pick-kind':ui.form.main=b.dataset.kind==='main';syncPlaceForm();renderModeField();break;
     case 'pick-mode':ui.form.mode=b.dataset.mode;renderModeField();break;
     case 'pick-icon':ui.form.icon=b.dataset.icon;$('f-ticon').value='';updateTagPreview();break;
@@ -5327,6 +5370,11 @@ function pgSettings(){
     '<div class="srow col"><div class="slab"><label for="imp-txt">Restore or import</label><small>Paste a full backup or a single trip. Trips are added alongside the ones you have.</small></div><textarea class="inp" id="imp-txt" placeholder="Paste here"></textarea><div class="inline"><button class="btn" data-act="import-trip">Import</button></div><p class="err" id="imp-err" hidden></p></div>'+
     '</section>';
   const nPl=ids.reduce((a,id)=>a+((STORE.trips[id].places||[]).length),0),arm=k=>ui.armed===k;
+  {const tc=testDataCount(),has=tc.trips||tc.lib;
+  h+='<section class="card set"><div class="card-h"><h2>Sample data</h2></div><p class="muted">The example trips (Portugal &amp; Spain, Japan in Spring) and the example saved places that came with the app for testing. '+
+    (has?'Right now: '+tc.trips+' sample trip'+(tc.trips===1?'':'s')+' and '+tc.lib+' sample saved place'+(tc.lib===1?'':'s')+'. Your own trips and places are never touched.':'None of it is here right now.')+'</p>'+
+    '<div class="inline"><button class="btn danger'+(arm('test-del')?' armed':'')+'" data-act="test-del"'+(has?'':' disabled')+'>'+(arm('test-del')?'Tap again to remove it':'Remove sample data')+'</button>'+
+    '<button class="btn" data-act="test-add">Add sample data back</button></div></section>'}
   h+='<section class="card set nuke"><div class="card-h"><h2>Start fresh</h2></div>'+
     '<p class="muted">Wipes this app back to brand new: '+(ids.length===1?'your trip':'all '+ids.length+' trips')+', '+nPl+' place'+(nPl===1?'':'s')+', hotels, saved places, custom tags and colors, and your settings. There is no undo, so copy a backup above first if you might want any of it.</p>'+
     '<p class="muted small-note">Kept: your Google Maps key, Clean map ID and the free-usage counter, so the map keeps working and the spending guard stays accurate.</p>'+
@@ -5338,7 +5386,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311428"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311442"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5652,7 +5700,7 @@ async function syncNow(){
     (r.skipped||[]).forEach(k=>{delete SYNC.h[k]});
     SYNC.since=r.since;SYNC.at=Date.now();saveSync();
     if(ctx.changed){
-      if(!Object.keys(STORE.trips).length){const t=normalize(sampleExtras(sample()));STORE.trips[t.id]=t}
+      if(!Object.keys(STORE.trips).length){const t=STORE.noDemo?blankTrip():normalize(sampleExtras(sample()));STORE.trips[t.id]=t}
       if(ctx.lostCurrent||!STORE.trips[S.id]){S=STORE.trips[STORE.current]||Object.values(STORE.trips)[0]}else S=STORE.trips[S.id];
       STORE.current=S.id;try{localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}
       if(!ui.dlg){renderAll();if(SET.view!=='plan')renderPage(false)}else ui.syncRedraw=true}
@@ -5740,7 +5788,7 @@ function refreshPills(){document.querySelectorAll('.pill').forEach(ind=>{const b
   ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';void ind.offsetWidth;ind.style.transition=''});ui.pills={}}
 document.addEventListener('scroll',e=>{const t=e.target===document?document.documentElement:e.target;if(!t||!t.classList)return;
   if(!t.classList.contains('is-scrolling'))t.classList.add('is-scrolling');clearTimeout(t.__sbt);t.__sbt=setTimeout(()=>t.classList.remove('is-scrolling'),900)},{capture:true,passive:true});
-const GUIDE=[["🧭", "Getting started", ["S&K Adventures plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip.", "On a computer, drag the right edge of the trip panel to make it wider or narrower so long names fit. Double-click the edge to reset it."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the extra places and shows just your main stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, private transport (like an airport pickup), tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, extra places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. S&K Adventures never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color, and sort them A to Z or by how many places use them. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add S&K Adventures to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
+const GUIDE=[["🧭", "Getting started", ["S&K Adventures plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip.", "On a computer, drag the right edge of the trip panel to make it wider or narrower so long names fit. Double-click the edge to reset it."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the extra places and shows just your main stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, private transport (like an airport pickup), tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready.", "Every city, place and hotel you add to a trip goes into Saved places too, under its tag (cities under <b>City</b>, hotels under <b>Hotel</b>). If the app can\u2019t tell which tag a place belongs under, it asks you.", "Settings &gt; Account &gt; <b>Sample data</b> removes the example trips and saved places in one tap, and can add them back."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, extra places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. S&K Adventures never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color, and sort them A to Z or by how many places use them. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add S&K Adventures to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
 function guideCard(){return '<section class="card set guide"><div class="card-h"><h2>How S&K Adventures works</h2></div><p class="muted">A quick guide to every part of the app. Tap a section to open it.</p>'+
   GUIDE.map(([ic,t,lines],i)=>'<details class="gd"'+(i===0?' open':'')+'><summary><span class="gd-i">'+ic+'</span><span>'+t+'</span><svg class="gd-c" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>').join('')+'</section>'}
 function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
@@ -5866,6 +5914,9 @@ document.addEventListener('click',e=>{
         toast('Everything was erased. Name your first trip to begin.');break}
       STORE={current:null,trips:{}};const t=normalize(sampleExtras(sample()));STORE={current:t.id,trips:{[t.id]:t},demoJp:1};initStore();S=t;
       openTrip(t.id,'overview');gtoast('Everything was erased. Here\u2019s the sample trip.');break}
+    case 'test-del':{if(ui.armed!=='test-del'){ui.armed='test-del';renderPage(false);clearTimeout(ui.wipeT);ui.wipeT=setTimeout(()=>{if(ui.armed==='test-del'){ui.armed=null;if(SET.view==='settings')renderPage(false)}},5000);break}
+      ui.armed=null;const was=S.id;removeTestData();if(!STORE.trips[was]){S=STORE.trips[STORE.current];save();openTrip(S.id,'settings')}else{save();renderAll();renderPage(false)}gtoast('Sample data removed');break}
+    case 'test-add':{addTestData();save();renderAll();renderPage(false);gtoast('Sample trips and saved places are back');break}
     case 'ts-sample':{if(ui.armed!=='ts-sample'){ui.armed='ts-sample';b.classList.add('armed');b.textContent='Click again to replace';break}
       ui.armed=null;const id=ui.form.id,t=normalize(sampleExtras(sample()));t.id=id;STORE.trips[id]=t;closeDlg();
       if(id===S.id){S=t;openTrip(id,SET.view)}else{save();renderPage(false)}gtoast('Replaced with the sample trip');break}
