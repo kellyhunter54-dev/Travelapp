@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612301334"></script>
+<script src="config.js?v=202612302239"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -2025,9 +2025,14 @@ const GL=GM&&(()=>{
       if(L<pad)dx=L-pad;else if(R>W-pad)dx=R-(W-pad);
       if(Math.abs(dx)<6)dx=0;if(Math.abs(dy)<6)dy=0;if(dx||dy)map.g.panBy(Math.round(dx),Math.round(dy))}
     remove(){if(this.m){this.m.map=null;this.m=null}}}
+  // where the map opens: the trip you're on, not a fixed spot
+  function startView(){try{const pts=S.places.filter(p=>p.day&&p.lat!=null).concat(S.cities.filter(c=>c.lat!=null)).concat(S.stays.filter(x=>x.lat!=null));
+    if(!pts.length)return {c:{lat:38.71,lng:-9.16},z:4};let a=90,b=-90,l=180,r=-180;pts.forEach(p=>{a=Math.min(a,p.lat);b=Math.max(b,p.lat);l=Math.min(l,p.lng);r=Math.max(r,p.lng)});
+    const span=Math.max(b-a,r-l);return {c:{lat:(a+b)/2,lng:(l+r)/2},z:span>20?4:span>8?5:span>3?6:span>1?8:span>.3?10:12}}catch(e){return {c:{lat:38.71,lng:-9.16},z:4}}}
+  window.__startView=startView;
   class Map extends Evt{
     constructor(id){super();this.el=document.getElementById(id);this.popup=null;this.attributionControl={setPrefix(){}};this.shown=new Set();
-      this.build(SET.gtype==='clean'&&window.GMODE.cleanMapId?window.GMODE.cleanMapId:(window.GMODE.mapId||'DEMO_MAP_ID'),{lat:38.71,lng:-9.16},13)}
+      const sv=startView();this.build(SET.gtype==='clean'&&window.GMODE.cleanMapId?window.GMODE.cleanMapId:(window.GMODE.mapId||'DEMO_MAP_ID'),sv.c,sv.z)}
     // Google fixes a map's style when it's created, so switching style builds a fresh map in the same spot and moves everything onto it
     build(mapId,center,zoom){
       const th=SET.theme==='dark'?'DARK':SET.theme==='light'?'LIGHT':'FOLLOW_SYSTEM';
@@ -2076,7 +2081,7 @@ const GL=GM&&(()=>{
   return {map:id=>new Map(id),marker:(ll,o)=>new Marker(ll,o),divIcon:o=>({html:o.html||''}),polyline:(p,o)=>new Line(p,o),popup:o=>new Popup(o),layerGroup:()=>new Group()};
 })();
 const ML=GL||L;
-const map=ML.map('map',{zoomControl:true,attributionControl:true}).setView([38.71,-9.16],13);
+const map=ML.map('map',{zoomControl:true,attributionControl:true});{const sv=window.__startView?window.__startView():{c:{lat:38.71,lng:-9.16},z:4};map.setView([sv.c.lat,sv.c.lng],sv.z)}
 map.attributionControl.setPrefix(false);
 /* Basemap: an illustrated city map drawn locally (no map service), plus an optional live street map */
 const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -4988,7 +4993,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612301334"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612302239"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5498,6 +5503,8 @@ if(!S.days.some(d=>d.id===S.view.day)&&!isCity(S.view.day))S.view.day='all';
 setBasemap(S.view.basemap==='street'?'street':'illustrated');
 $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
+// the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
+{let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
 applyTheme();applyMotion();applyFont();applyPins();renderRail();
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
