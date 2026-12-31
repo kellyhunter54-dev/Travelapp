@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612302239"></script>
+<script src="config.js?v=202612302252"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -123,7 +123,8 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
 .side-head h1{font-size:30px;font-weight:700;letter-spacing:-.01em;line-height:1.05}
 .trip-meta{color:var(--muted);font-size:13px}
-.tabs{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;padding:4px;margin:10px 12px;border-radius:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.tabs .tab{height:36px;padding:0 6px}
 .sm-city{display:grid;gap:6px;padding-bottom:6px}
 .trans{--dc:var(--transit);display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;margin:6px 0 4px}
 .trans-rail{display:flex;justify-content:center}
@@ -694,7 +695,7 @@ textarea.inp{min-height:70px;resize:vertical}
 .tabs,.settabs,.seg:not(.basesw){position:relative}
 .tab,.seg button{position:relative;z-index:1}
 .pill{position:absolute;left:0;z-index:0;pointer-events:none;border-radius:8px;transition:transform .38s var(--ease),width .38s var(--ease)}
-.tabs .pill{background:var(--accent-soft)}
+.tabs .pill{background:var(--accent-soft);border-radius:9px}
 .seg .pill{background:var(--fg);border-radius:7px}
 .btn,.ib,.chip,.tab,.seg button,.toggle,.modes button,.legrow,.row,.row-main,.linkbtn,.icons button,.swatches button,.kind button,.day-h{transition:background-color .18s ease,border-color .18s ease,color .2s ease,box-shadow .2s ease,opacity .2s ease,scale .14s ease,translate .18s ease}
 .btn:active,.ib:active:not(:disabled),.chip:active,.modes button:active,.toggle:active,.seg button:active,.icons button:active,.kind button:active,.swatches button:active{scale:.95}
@@ -770,7 +771,7 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 @keyframes rowIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .reduce-motion .dayrow{animation:none}
 @media (prefers-reduced-motion:reduce){.dayrow{animation:none}}
-.plan-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 -4px}
+.plan-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-14px;z-index:6;background:var(--surface);margin:-14px -14px -4px;padding:16px 14px 8px;box-shadow:0 8px 10px -10px rgba(0,0,0,.35)}
 .plan-tools .linkbtn{margin-left:auto}
 .mini-toggle{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 2px;font-size:13px;font-weight:600;color:var(--muted)}
 .mini-toggle .sw2{width:26px;height:15px;border-radius:9px;background:var(--line);position:relative;transition:background-color .2s ease;flex:none}
@@ -4993,7 +4994,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612302239"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612302252"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
