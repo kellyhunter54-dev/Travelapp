@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612310934"></script>
+<script src="config.js?v=202612310941"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -108,6 +108,15 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .side-share svg{width:18px;height:18px}
 .side-head .tsw{margin-right:92px;max-width:calc(100% - 92px)}
 .share-opt{margin:6px 0}
+.guide .muted{margin:-4px 0 10px}
+.gd{border-top:1px solid var(--line)}
+.gd summary{display:flex;align-items:center;gap:10px;padding:13px 2px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
+.gd summary::-webkit-details-marker{display:none}
+.gd-i{width:22px;text-align:center;font-size:17px}
+.gd-c{width:11px;height:7px;margin-left:auto;color:var(--muted);transition:transform .25s var(--ease,ease)}
+.gd[open] .gd-c{transform:rotate(180deg)}
+.gd ul{margin:0 0 14px;padding:0 0 0 34px;display:grid;gap:7px;color:var(--muted);font-size:14px;line-height:1.5}
+.gd ul b{color:var(--fg);font-weight:600}
 .share-more{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}.share-mh{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 2px}
 .pin-saved{position:relative;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--c);opacity:.78;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
 .pin-saved:hover,.pin-saved.sel{opacity:1}
@@ -1393,7 +1402,7 @@ html.ui-flat .srow+.srow{border-top-color:var(--line)}
 }
 /* no gaps between the rail, the sidebar and the map: one full-window surface split by hairlines */
 @media (min-width:821px){
-  html.ui-flat body{padding:0;background:var(--surface)}
+  html.ui-flat body{padding:0;margin:0;background:var(--surface)}
   html.ui-flat .app{gap:0}
   html.ui-flat .rail,html.ui-flat .side{border-radius:0;border-width:0 1px 0 0;box-shadow:none}
   html.ui-flat .mapcol,html.ui-flat .page{border:0;border-radius:0}
@@ -5097,7 +5106,7 @@ function pgSettings(){
   const row=(label,hint,ctrl)=>'<div class="srow"><div class="slab"><span>'+label+'</span>'+(hint?'<small>'+hint+'</small>':'')+'</div>'+ctrl+'</div>';
   const ids=Object.keys(STORE.trips),kb=Math.max(1,Math.round(((()=>{try{return (localStorage.getItem(TKEY)||'').length}catch(e){return 0}})())/1024));
   let h=pageHead('Settings','These apply to the whole app. Each trip has its own settings too.','<button class="btn" data-act="trip-settings">'+ico('<path d="M5.5 3h6.5l3.5 3.5v9A1.5 1.5 0 0 1 14 17H5.5A1.5 1.5 0 0 1 4 15.5v-11A1.5 1.5 0 0 1 5.5 3z"/>')+'Settings for '+esc(S.trip.name)+'</button>','Waypoint');
-  const panes=[['look','Appearance'],['general','General'],['maps','Maps'],['tags','Tags'],['data','Account'],['about','About']];
+  const panes=[['look','Appearance'],['general','General'],['maps','Maps'],['tags','Tags'],['data','Account'],['guide','Guide'],['about','About']];
   const tab=panes.some(x=>x[0]===ui.setTab)?ui.setTab:'look';
   h+='<div class="settabs" role="tablist" aria-label="Settings sections">'+panes.map(([k,l])=>'<button class="settab" role="tab" data-act="set-tab" data-v="'+k+'" aria-selected="'+(tab===k)+'">'+l+'</button>').join('')+'</div>';
   const H=h;h='';
@@ -5148,8 +5157,10 @@ function pgSettings(){
       '<button class="btn danger'+(arm('wipe-sample')?' armed':'')+'" data-act="wipe-all" data-mode="sample">'+(arm('wipe-sample')?'Tap again to erase everything':'Erase all and load the sample trip')+'</button>'+
     '</div></section>';
   cut('data');
+  h+=guideCard();
+  cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310934"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310941"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5549,6 +5560,9 @@ function refreshPills(){document.querySelectorAll('.pill').forEach(ind=>{const b
   ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';void ind.offsetWidth;ind.style.transition=''});ui.pills={}}
 document.addEventListener('scroll',e=>{const t=e.target===document?document.documentElement:e.target;if(!t||!t.classList)return;
   if(!t.classList.contains('is-scrolling'))t.classList.add('is-scrolling');clearTimeout(t.__sbt);t.__sbt=setTimeout(()=>t.classList.remove('is-scrolling'),900)},{capture:true,passive:true});
+const GUIDE=[["🧭", "Getting started", ["Waypoint plans a trip day by day: <b>cities</b> hold <b>days</b>, and days hold <b>stops</b>. The map always shows what you\u2019re looking at.", "Start a trip from <b>All trips</b> or the trip name at the top of the plan. Each trip keeps its own places, bookings, budget, packing and notes.", "Everything saves on its own as you go. Sign in (Settings &gt; Account) to keep it in sync across devices."]], ["🗺️", "Itinerary", ["<b>Overview</b> shows each city and day at a glance. <b>Daily Plan</b> shows every stop with times.", "<b>Add city</b> sets where you are and for how many days, or pick exact dates with the Dates switch. The pencil beside a city edits it.", "<b>Add location</b> searches for a place and adds it to a day. Press and hold a stop to drag it into a new order or onto another day.", "Each day has a <b>start time</b> (when you leave the hotel). Arrival times are worked out from travel time and how long you stay at each stop.", "Tap a stop to set a fixed <b>arrive time</b>, how long you\u2019ll stay, notes, or how you get there (walk, bike, transit, car).", "The <b>Travel</b> switch shows or hides the trips between cities. <b>Collapse all days</b> folds every day so the list is short.", "<b>Getting there</b> and <b>Going home</b> show your flights at the start and end of the trip."]], ["📍", "Map and filters", ["The city buttons above the map show one city or all of them. Pick a day in the plan to focus the map on that day.", "<b>Itinerary only</b> hides the extra places and shows just your main stops.", "The tag buttons (Must-see, Food and so on) show or hide places by tag. <b>Saved places</b> adds the places you\u2019ve saved for later.", "Lines between stops show how you get there: dotted for walking, dashed for bike, striped for transit, solid for car. A faded line marked \u2248 is a straight-line estimate because the real route couldn\u2019t be looked up.", "Change how the map looks in Settings &gt; Maps &gt; Map style."]], ["🎫", "Bookings", ["Keep flights, trains, buses, tickets, restaurant tables, car rentals and anything else in one list, sorted by day.", "For <b>flights</b>, type an airport name, city or code and pick it. That also sets the time zone, so the flight time comes out right even across time zones.", "Use <b>+ Add a layover</b> for a stop on the way. You get the time on the ground worked out for you. Trains have <b>+ Add a change of trains</b>.", "Add the airline or operator, flight or train number, seat and booking number. Tap a booking number in the list to copy it.", "A <b>cost</b> on a booking goes into your Budget by itself."]], ["💶", "Budget", ["Set a trip budget and see what\u2019s <b>paid</b>, what\u2019s <b>planned</b> and what\u2019s <b>left</b>, by category and by city.", "Add expenses with <b>+ Add expense</b>, or add a cost when you make a booking or a hotel. Tap Paid or Planned on an expense to switch it.", "Each trip can use its own currency (trip settings, the cog beside the trip name)."]], ["🧳", "Packing and notes", ["<b>Packing</b> is a checklist. Tick things off as you pack, and use Uncheck all to start again for the trip home.", "<b>Notes</b> is a free page for anything else. It saves as you type."]], ["🔖", "Saved places", ["<b>Saved</b> is your list of places for any trip, like a wish list. Add one to a trip day from there whenever you\u2019re ready."]], ["🔗", "Sharing", ["The share button beside the trip name makes a read-only link anyone can open, no account needed.", "Choose what to include. Hotel names and travel details are on by default. Times, tag icons, getting between stops, extra places, flights and notes are off until you tick them.", "Booking numbers, seats, budget and packing are never shared. A link is a snapshot, so share again after big changes.", "Whoever opens it can tap <b>Add to my trips</b> to get their own copy to edit. Your trip doesn\u2019t change."]], ["👤", "Signing in and sync", ["Sign in with Google to save your trips to your account and see them on your other devices. Waypoint never sees your Google password.", "You can use the app without signing in. Your trips then stay on this device only.", "If the same trip was changed on two devices while offline, the newest version wins and the other is kept as a copy, so nothing is lost."]], ["⚙️", "Settings", ["<b>Appearance</b>: theme, motion, the THICCCBOI font, map pin style, and <b>New design</b> to try the redesign.", "<b>General</b>: distances, 12 or 24 hour time, day numbers, what opens first, and defaults for new trips.", "<b>Maps</b>: map style, your Google Maps setup, and route lookups. If routes look wrong, copy the <b>diagnostic report</b> there and send it.", "<b>Tags</b>: make your own tags with any icon and color. <b>Account</b>: sign in, back up or restore your trips, or start fresh. <b>Guide</b>: this page."]], ["📱", "Install and offline", ["Add Waypoint to your home screen (Settings &gt; About shows how) and it opens like a normal app.", "Your trips work offline. Maps and route lookups need a connection, and anything already loaded stays available.", "When there\u2019s an update you\u2019ll see a prompt to reload."]]];
+function guideCard(){return '<section class="card set guide"><div class="card-h"><h2>How Waypoint works</h2></div><p class="muted">A quick guide to every part of the app. Tap a section to open it.</p>'+
+  GUIDE.map(([ic,t,lines],i)=>'<details class="gd"'+(i===0?' open':'')+'><summary><span class="gd-i">'+ic+'</span><span>'+t+'</span><svg class="gd-c" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>').join('')+'</section>'}
 function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
 function applyFont(){const r=document.documentElement,on=SET.font==='thick';r.classList.toggle('f-thick',on);r.classList.toggle('f-thick-all',on&&!!SET.fontAll)}
 function applyTheme(){
