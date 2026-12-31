@@ -1,4 +1,4 @@
-# Waypoint Planner
+# S&K Travels
 
 A trip planner with a day-by-day itinerary, a live map, and custom tags with their own map icons.
 
