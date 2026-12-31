@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612310924"></script>
+<script src="config.js?v=202612310934"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -46,6 +46,14 @@
   color-scheme:dark }
 
 [hidden]{display:none!important}
+/* scrollbars stay hidden and only show a thin bar while you're scrolling */
+html{scrollbar-color:transparent transparent;scrollbar-width:thin}
+.is-scrolling{scrollbar-color:color-mix(in srgb,var(--fg) 32%,transparent) transparent}
+::-webkit-scrollbar{width:6px;height:6px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:6px}
+.is-scrolling::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--fg) 32%,transparent)}
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;
@@ -100,6 +108,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .side-share svg{width:18px;height:18px}
 .side-head .tsw{margin-right:92px;max-width:calc(100% - 92px)}
 .share-opt{margin:6px 0}
+.share-more{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}.share-mh{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 2px}
 .pin-saved{position:relative;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--c);opacity:.78;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
 .pin-saved:hover,.pin-saved.sel{opacity:1}
 .icons-line .pin-saved .pin-ico{color:var(--c)}.icons-line .pin-saved .pin-ico:not(.has-line) i{filter:grayscale(1) brightness(0);opacity:.8}
@@ -581,7 +590,8 @@ html .pin-extra,html .pin-ghost{background:var(--pin-other,#fff)}
 .bm-road{stroke:var(--road);stroke-opacity:1;fill:none}
 .bm-rail{stroke:var(--rail);stroke-opacity:1;fill:none}
 .basesw{position:absolute;top:10px;right:10px;z-index:1000;box-shadow:var(--shadow)}
-.toast{position:absolute;top:58px;right:10px;z-index:1000;background:var(--fg);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:500;max-width:min(320px,calc(100% - 20px));box-shadow:var(--shadow)}
+#basesw{display:none!important} /* map style now lives in Settings > Maps */
+.toast{position:absolute;top:10px;right:10px;z-index:1000;background:var(--fg);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:500;max-width:min(320px,calc(100% - 20px));box-shadow:var(--shadow)}
 .route{stroke-linecap:round;stroke-linejoin:round}
 
 /* Popup */
@@ -1366,8 +1376,19 @@ html.ui-flat .srow+.srow{border-top-color:var(--line)}
 /* map side: the bars and the map sit in one framed panel */
 @media (min-width:821px){
   html.ui-flat .mapcol{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  html.ui-flat .mapcol>.bar{padding:10px 12px;border-bottom:1px solid var(--line)}
-  html.ui-flat .mapcol>.bar+.bar{padding-top:8px}
+  /* the filter bars are rows of flush cells: no gaps, no boxes, just hairlines between */
+  html.ui-flat .mapcol>.bar{padding:0;gap:0;align-items:stretch;flex-wrap:nowrap;min-height:46px;border-bottom:1px solid var(--line)}
+  html.ui-flat .mapcol>.bar>*{margin:0;border-radius:0;box-shadow:none}
+  html.ui-flat .mapcol>.bar>.segstack{gap:0;align-items:stretch;justify-content:center;border-right:1px solid var(--line)}
+  html.ui-flat .mapcol>.bar .segstack .seg{border:0;border-radius:0;flex:1;min-height:46px}
+  html.ui-flat .mapcol>.bar .segstack .seg+.seg{border-top:1px solid var(--line)}
+  html.ui-flat .mapcol>.bar .segstack .seg button{padding:0 16px}
+  html.ui-flat .mapcol>.bar>.toggle{border:0;border-right:1px solid var(--line);background:none;padding:0 16px;height:auto}
+  html.ui-flat .mapcol>.bar>.toggle:hover{background:var(--surface-2)}
+  html.ui-flat .mapcol>.bar>.btn{border:0;border-left:1px solid var(--line);padding:0 20px;height:auto}
+  html.ui-flat .mapcol>.bar>.chips{border:0;border-radius:0;flex:1;align-self:stretch;align-items:stretch;min-width:0}
+  html.ui-flat .mapcol>.bar>.chips .chip{padding:0 15px 0 13px}
+  html.ui-flat .mapcol>.bar>.chips .chip:last-child{box-shadow:inset 1px 0 0 var(--line),inset -1px 0 0 var(--line)}
   html.ui-flat .mapwrap{border:0;border-radius:0}
 }
 /* no gaps between the rail, the sidebar and the map: one full-window surface split by hairlines */
@@ -1388,7 +1409,7 @@ html.ui-flat .toast,html.ui-flat .banner{border-radius:10px}
   <aside class="side" aria-label="Trip">
     <div class="sheet-grab" aria-hidden="true"><i></i></div>
     <div class="side-head">
-      <button class="ib side-share" data-act="share-trip" aria-label="Share itinerary" title="Share itinerary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button>
+      <button class="ib side-share" data-act="share-trip" aria-label="Share itinerary" title="Share itinerary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg></button>
       <button class="ib side-cog" data-act="trip-settings" aria-label="Trip settings" title="Trip settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="scale(.8333)" stroke-width="1.9"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></svg></button>
       <button class="tsw" data-act="trip-menu" aria-haspopup="menu" aria-expanded="false" title="Switch trip">
         <span class="eyebrow" id="trip-eyebrow">Trip plan</span>
@@ -2839,8 +2860,10 @@ function sharePayload(o){
   const ci=id=>S.cities.findIndex(c=>c.id===id);
   const days=S.days.map((d,i)=>{
     const pl=dayPlan(d.id),out={c:ci(d.city)};
-    out.st=pl.map(x=>{const p=x.p,t=tagOf(p),a=[p.name,Math.round(x.arrive),t.icon||'',+(+p.lat).toFixed(5),+(+p.lng).toFixed(5)];
-      a.push(o.notes&&p.notes?String(p.notes).slice(0,400):'');a.push(p.gid||'');return a});
+    out.st=pl.map(x=>{const p=x.p,t=tagOf(p),a=[p.name,o.times?Math.round(x.arrive):null,o.icons?t.icon||'':'',+(+p.lat).toFixed(5),+(+p.lng).toFixed(5)];
+      a.push(o.notes&&p.notes?String(p.notes).slice(0,400):'');a.push(p.gid||'');
+      a.push(o.moves&&x.leg&&!x.leg.travel&&MODES[x.leg.mode]?MODES[x.leg.mode].icon+' '+dur(x.leg.min)+' '+MODES[x.leg.mode].label.toLowerCase():'');return a});
+    if(o.extras){const ex=S.places.filter(p=>!p.main&&p.day===d.id&&p.lat!=null);if(ex.length)out.x=ex.slice(0,30).map(p=>[p.name,o.icons?tagOf(p).icon||'':'',+(+p.lat).toFixed(5),+(+p.lng).toFixed(5),p.gid||''])}
     if(o.hotels){const st=stayForNight(i);if(st)out.h=st.name;const ms=stayForNight(i-1);if(ms&&(!st||ms.id!==st.id))out.ho=ms.name}
     if(i>0&&S.days[i-1].city!==d.city){const tr=cityTransition(d.id),j=d.cjr,jk=j&&JK[j.kind],m=tr&&(tr.lg?tr.lg.mode:tr.mode)||d.tmode;
       const t={i:jk?jk.icon:m&&MODES[m]?MODES[m].icon:'',l:jk?jk.label:m&&MODES[m]?MODES[m].label:'Travel'};
@@ -2849,13 +2872,22 @@ function sharePayload(o){
       out.t=t;
       if(tr&&tr.kind==='s'){out.p=ci(S.days[i-1].city);out.k=tr.end?pl.length:tr.start?0:pl.split}}
     return out});
+  let fl=null;
+  if(o.flights){const one=b=>{const r=[b.from].concat((b.lay||[]).map(l=>l.ap),[b.to]).filter(Boolean).map(a=>a.code||a.name);
+      return [b.title,bkDate(b),b.time||'',b.time&&b.tz?tzLetters(b.tz,bkDate(b)):'',r.join(' \u2192 '),[b.provider,b.num].filter(Boolean).join(' '),btOf(b.type).icon]};
+    const pick=k=>bkSorted(S.bookings.filter(b=>bkSlot(b)===k)).map(one);fl={t:pick('there'),h:pick('home')};if(!fl.t.length&&!fl.h.length)fl=null}
   return {v:1,n:S.trip.name||'Trip',s:S.trip.start,dn:SET.dayNum==='city'?'city':'trip',ck:SET.clock,at:new Date().toISOString().slice(0,10),
-    c:S.cities.map(c=>[c.ph?'':c.name,c.country||'']),d:days}}
+    c:S.cities.map(c=>[c.ph?'':c.name,c.country||'']),d:days,...(fl?{f:fl}:{})}}
 function openShare(){
-  ui.dlg='share';ui.form={hotels:true,travel:true,notes:false};
+  ui.dlg='share';ui.form={hotels:true,travel:true,notes:false,times:false,icons:false,moves:false,extras:false,flights:false};
   const box=(k,l,h)=>'<label class="chk share-chk share-opt"><input type="checkbox" data-sopt="'+k+'"'+(ui.form[k]?' checked':'')+'><span>'+l+'<small>'+h+'</small></span></label>';
-  openDlg('<h2>Share itinerary</h2><p class="modehint" style="margin:-4px 0 12px">Anyone with the link sees a read-only overview: your cities, days, stops and times. Booking codes, seats, budget and packing always stay private. It’s a snapshot, so share again after you make changes.</p>'+
-    box('hotels','Hotel names','Where you’re staying each night')+box('travel','Travel details','Train, flight or bus numbers and times, never codes or seats')+box('notes','Stop notes','The notes you wrote on each stop')+
+  openDlg('<h2>Share itinerary</h2><p class="modehint" style="margin:-4px 0 12px">Anyone with the link sees a read-only overview: your cities, days and stops, plus whatever you tick below. Booking codes, seats, budget and packing always stay private. It’s a snapshot, so share again after you make changes.</p>'+
+    box('hotels','Hotel names','Where you’re staying each night')+box('travel','Travel details','Train, flight or bus numbers and times, never codes or seats')+
+    '<div class="share-more"><small class="share-mh">More you can include</small>'+
+    box('times','Times at each stop','When you’ll get to each place')+box('icons','Tag icons','The little icon beside each stop, like 🍽️ or 🏛️')+
+    box('moves','Getting between stops','How you get to each stop and how long it takes, like 🚶 12 min walk')+box('extras','Extra places','The nice-to-see places you saved on each day, not just the main stops')+
+    box('flights','Flights there and back','Your Getting there and Going home flights: dates, times, airports and flight numbers, never booking numbers or seats')+
+    box('notes','Stop notes','The notes you wrote on each stop')+'</div>'+
     '<div class="share-link"><input class="inp" id="f-slink" readonly value="Making link…" aria-label="Share link"></div><p class="modehint" id="f-sinfo"></p>'+
     '<div class="dlg-acts"><button class="btn" data-act="share-open">Preview</button><span class="spacer"></span>'+(navigator.share?'<button class="btn" data-act="share-native">Share…</button>':'')+'<button class="btn primary" data-act="share-copy">Copy link</button></div>');
   makeShareLink()}
@@ -5091,8 +5123,11 @@ function pgSettings(){
   h+='<section class="card set"><div class="card-h"><h2>Starting up</h2></div>'+
     row('Open to','What you see when you open the app',seg('set-start',SET.start,[['last','Where I left off'],['overview','Dashboard'],['plan','Itinerary']]))+
     row('Currency for new trips','Each trip can use its own currency',curSelect('set-cur',SET.currency))+
-    row('Map for new trips','You can switch any time on the map',seg('set-map',SET.map==='street'?'street':'illustrated',[['illustrated','Illustrated'],['street','Street']]))+'</section>';
+    row('Map for new trips','You can change it any time in Settings > Maps',seg('set-map',SET.map==='street'?'street':'illustrated',[['illustrated','Illustrated'],['street','Street']]))+'</section>';
   cut('general');
+  {const g=!!GL,cid=g&&window.GMODE&&window.GMODE.cleanMapId,cur=g?((SET.gtype||S.view.gtype||'street')==='clean'&&!cid?'street':(SET.gtype||S.view.gtype||'street')):S.view.basemap;
+    const opts=g?[['street','Map'],['clean','Clean'],['sat','Satellite']].filter(o=>o[0]!=='clean'||cid):[['illustrated','Illustrated'],['street','Street']];
+    h+='<section class="card set"><div class="card-h"><h2>Map style</h2></div>'+row('Map look',g?'How the map looks. Clean needs a clean map style set up below':'The built-in illustrated map, or street map tiles',seg('set-basemap',cur,opts))+'</section>'}
   h+=googleCard();
   cut('maps');
   const tagUse=id=>Object.values(STORE.trips).reduce((n,T)=>n+T.places.filter(p=>p.tag===id).length,0)+STORE.library.filter(l=>l.tag===id).length;
@@ -5114,7 +5149,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310924"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310934"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5478,12 +5513,13 @@ function tripFromShare(T){
   const tagFor=ic=>{const t=ic&&TAGS.find(x=>x.icon===ic);return t?t.id:(TAGS[0]||{}).id||''};
   const r15=m=>Math.round(m/15)*15,days=[],places=[],notes=[];
   T.d.forEach((D,i)=>{const c=cities[D.c]||cities[0],st=Array.isArray(D.st)?D.st:[];
-    const first=st.length?+st[0][1]:NaN,start=isNaN(first)?540:Math.max(0,r15(first-20));
+    const N=v=>v==null||v===''?NaN:+v,first=st.length?N(st[0][1]):NaN,start=isNaN(first)?540:Math.max(0,r15(first-20));
     const d={id:uid('d'),city:c.id,start:String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0')};days.push(d);
     st.forEach((x,k)=>{const lat=+x[3],lng=+x[4];if(!isFinite(lat)||!isFinite(lng))return;
-      const nx=st[k+1],gap=nx?(+nx[1])-(+x[1]):NaN,stay=isNaN(gap)?60:Math.min(600,Math.max(15,r15(gap-15)));
+      const nx=st[k+1],gap=nx?N(nx[1])-N(x[1]):NaN,stay=isNaN(gap)?60:Math.min(600,Math.max(15,r15(gap-15)));
       const p={id:uid('p'),name:String(x[0]||'Stop').slice(0,120),lat,lng,tag:tagFor(x[2]),day:d.id,main:true,order:k+1,stay,notes:String(x[5]||'').slice(0,400)};
       if(x[6])p.gid=String(x[6]);places.push(p)});
+    (Array.isArray(D.x)?D.x:[]).forEach(x=>{const lat=+x[2],lng=+x[3];if(!isFinite(lat)||!isFinite(lng))return;const p={id:uid('p'),name:String(x[0]||'Place').slice(0,120),lat,lng,tag:tagFor(x[1]),day:d.id,main:false,stay:60,notes:''};if(x[4])p.gid=String(x[4]);places.push(p)});
     if(D.h)notes.push('Night '+(i+1)+': '+D.h)});
   const used=cities.filter(c=>days.some(d=>d.city===c.id));
   const t={id:uid('trip'),trip:{name:String(T.n||'Shared trip').slice(0,80),start:/^\d{4}-\d{2}-\d{2}$/.test(T.s||'')?T.s:new Date().toISOString().slice(0,10)},
@@ -5511,6 +5547,8 @@ function openTrip(id,view){
 // sliding highlights were measured for the old layout: move them onto their selected item again
 function refreshPills(){document.querySelectorAll('.pill').forEach(ind=>{const box=ind.parentElement,on=box&&box.querySelector(':scope>[aria-selected="true"],:scope>[aria-pressed="true"]');if(!on||!on.offsetWidth)return;
   ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';void ind.offsetWidth;ind.style.transition=''});ui.pills={}}
+document.addEventListener('scroll',e=>{const t=e.target===document?document.documentElement:e.target;if(!t||!t.classList)return;
+  if(!t.classList.contains('is-scrolling'))t.classList.add('is-scrolling');clearTimeout(t.__sbt);t.__sbt=setTimeout(()=>t.classList.remove('is-scrolling'),900)},{capture:true,passive:true});
 function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
 function applyFont(){const r=document.documentElement,on=SET.font==='thick';r.classList.toggle('f-thick',on);r.classList.toggle('f-thick-all',on&&!!SET.fontAll)}
 function applyTheme(){
@@ -5582,6 +5620,7 @@ document.addEventListener('click',e=>{
     case 'set-units':SET.units=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-clock':SET.clock=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-map':SET.map=b.dataset.v;saveSet();renderPage(false);break;
+    case 'set-basemap':setBasemap(b.dataset.v,true);renderPage(false);break;
     case 'set-motion':SET.motion=b.dataset.v;saveSet();applyMotion();renderPage(false);break;
     case 'sync-now':syncNow();break;
     case 'diag-open':openDiag();break;
@@ -5738,10 +5777,14 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
   .sv-dh .tag{background:var(--soft);color:var(--fg);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:600}
   .sv-dh a{margin-left:auto;font-size:12.5px;color:var(--accent);text-decoration:none;font-weight:600}
   ol.sv-st{list-style:none;margin:0;padding:0}
-  .sv-st li{display:grid;grid-template-columns:62px 26px 1fr;align-items:start;gap:4px;padding:6px 0}
+  .sv-st li{display:grid;grid-template-columns:76px 26px 1fr;align-items:start;gap:4px;padding:6px 0}
   .sv-st .tm{font:600 12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent);white-space:nowrap}
   .sv-st .ic{font-size:16px;line-height:1.3;text-align:center}
   .sv-st a{color:var(--fg);text-decoration:none;font-weight:500}.sv-st a:hover{text-decoration:underline}
+  .sv-st.no-tm li{grid-template-columns:26px 1fr}.sv-st.no-tm .tm{display:none}.sv-st.no-ic li{grid-template-columns:76px 1fr}.sv-st.no-ic .ic{display:none}.sv-st.no-tm.no-ic li{grid-template-columns:1fr}
+  .sv-st .mv{display:block;color:var(--muted);font-size:12px;margin-bottom:1px}
+  .sv-ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.sv-ex small{color:var(--muted);font-size:12px;width:100%}.sv-ex a{font-size:13px;color:var(--fg);text-decoration:none;background:var(--soft);border-radius:8px;padding:4px 8px}
+  .sv-flh{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 -2px}
   .sv-st .nt{display:block;color:var(--muted);font-size:13px;margin-top:1px;white-space:pre-line}
   .sv-empty{color:var(--muted);font-size:13.5px;padding:4px 0}
   .sv-tr{display:flex;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px}
@@ -5764,11 +5807,16 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
   // day numbers: whole trip, or again from 1 in each city
   const runStart=i=>{let k=i;while(k>0&&T.d[k-1].c===T.d[i].c)k--;return k};
   const num=(i,part)=>T.dn!=='city'?i+1:part==='a'?(i-runStart(i-1)+1):(i-runStart(i)+1);
-  const stopsHtml=sts=>sts.length?'<ol class="sv-st">'+sts.map(st=>'<li><span class="tm">'+clk(st[1])+'</span><span class="ic">'+esc(st[2])+'</span><span><a href="'+mapUrl(st)+'" target="_blank" rel="noopener">'+esc(st[0])+'</a>'+(st[5]?'<span class="nt">'+esc(st[5])+'</span>':'')+'</span></li>').join('')+'</ol>':'<div class="sv-empty">Nothing planned yet</div>';
+  const hasT=T.d.some(D=>(D.st||[]).some(x=>x[1]!=null)),hasI=T.d.some(D=>(D.st||[]).some(x=>x[2])||(D.x||[]).some(x=>x[1]));
+  const stCls='sv-st'+(hasT?'':' no-tm')+(hasI?'':' no-ic');
+  const stopsHtml=sts=>sts.length?'<ol class="'+stCls+'">'+sts.map(st=>'<li><span class="tm">'+(st[1]!=null?clk(st[1]):'')+'</span><span class="ic">'+esc(st[2]||'')+'</span><span>'+(st[7]?'<span class="mv">'+esc(st[7])+'</span>':'')+'<a href="'+mapUrl(st)+'" target="_blank" rel="noopener">'+esc(st[0])+'</a>'+(st[5]?'<span class="nt">'+esc(st[5])+'</span>':'')+'</span></li>').join('')+'</ol>':'<div class="sv-empty">Nothing planned yet</div>';
+  const exUrl=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x[0]+' '+x[2]+','+x[3])+(x[4]?'&query_place_id='+encodeURIComponent(x[4]):'');
+  const extrasHtml=xs=>xs&&xs.length?'<div class="sv-ex"><small>Also worth seeing</small>'+xs.map(x=>'<a href="'+exUrl(x)+'" target="_blank" rel="noopener">'+(x[1]?esc(x[1])+' ':'')+esc(x[0])+'</a>').join('')+'</div>':'';
+  const flHtml=(list,label)=>list&&list.length?'<section class="sv-fl"><div class="sv-flh">'+label+'</div>'+list.map(f=>'<div class="sv-tr"><span class="i">'+esc(f[6]||'✈️')+'</span><div><b>'+esc(f[0])+'</b><small>'+[fd(new Date(f[1]+'T12:00:00')),f[2]?hm(f[2])+(f[3]?' '+esc(f[3]):''):'',esc(f[4]||''),esc(f[5]||'')].filter(Boolean).join(' \u00b7 ')+'</small></div></div>').join('')+'</section>':'';
   const travelHtml=(t,from,to)=>{if(!t)return '';const sub=[t.x,t.d||t.a?(t.d?'leaves '+hm(t.d):'')+(t.d&&t.a?' · ':'')+(t.a?'arrives '+hm(t.a):''):'',t.m?'about '+(t.m>=60?Math.floor(t.m/60)+' h '+(t.m%60?t.m%60+' min':''):t.m+' min'):''].filter(Boolean).join(' · ');
     return '<div class="sv-tr"><span class="i">'+esc(t.i||'➡️')+'</span><div><b>'+esc(from)+' → '+esc(to)+'</b><small>'+esc(t.l||'Travel')+(sub?' · '+sub:'')+'</small></div></div>'};
   const dayHtml=(i,sts,part,extra)=>{const D=T.d[i],r=dirUrl(sts);
-    return '<div class="sv-day"><div class="sv-dh"><b>Day '+num(i,part)+'</b><span>'+fd(dateOf(i))+'</span>'+(extra||'')+(r?'<a href="'+r+'" target="_blank" rel="noopener">Route in Google Maps</a>':'')+'</div>'+stopsHtml(sts)+'</div>'};
+    return '<div class="sv-day"><div class="sv-dh"><b>Day '+num(i,part)+'</b><span>'+fd(dateOf(i))+'</span>'+(extra||'')+(r?'<a href="'+r+'" target="_blank" rel="noopener">Route in Google Maps</a>':'')+'</div>'+stopsHtml(sts)+(part!=='a'?extrasHtml(D.x):'')+'</div>'};
   // group days into cities; a travel day shows in both
   const groups=[];let cur=null;
   T.d.forEach((D,i)=>{
@@ -5782,13 +5830,15 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
   let h='<div class="sv"><header class="sv-top"><div class="sv-eye">Trip itinerary</div><h1>'+esc(T.n)+'</h1><div class="sv-meta">'+fd(dateOf(0),{month:'short',day:'numeric'})+' to '+fd(dateOf(last),{month:'short',day:'numeric',year:'numeric'})+' · '+T.d.length+' day'+(T.d.length===1?'':'s')+' · '+cities.length+' cit'+(cities.length===1?'y':'ies')+'</div>'+
     '<div class="sv-route">'+cities.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>'+
     '<div class="sv-acts"><button type="button" class="sv-imp" id="sv-imp"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v9M6 9l4 4 4-4M4 16h12"/></svg>Add to my trips</button><small>Makes your own copy you can edit. The person who shared it won’t see your changes.</small></div></header>';
+  h+=flHtml(T.f&&T.f.t,'Getting there');
   groups.forEach(g=>{
     if(g.before)h+=g.before;
     h+='<section class="sv-city"><div class="sv-ch"><h2>'+esc(cityName(g.c))+'</h2><small>'+fd(dateOf(g.first),{month:'short',day:'numeric'})+(g.last>g.first?' to '+fd(dateOf(g.last),{month:'short',day:'numeric'}):'')+'</small></div>'+
       (g.hotels.length?'<div class="sv-hotel">Staying at '+g.hotels.map(x=>'<b>'+esc(x)+'</b>').join(', then ')+'</div>':'');
     g.items.forEach(it=>{h+=dayHtml(it.i,it.sts,it.part,it.tag?'<span class="tag">'+esc(it.tag)+'</span>':'');if(it.after)h+=it.after});
     h+='</section>'});
-  h+='<div class="sv-foot">Shared from Waypoint'+(T.at?' on '+fd(new Date(T.at+'T12:00:00'),{month:'short',day:'numeric',year:'numeric'}):'')+'. Times are estimates.</div></div>';
+  h+=flHtml(T.f&&T.f.h,'Going home');
+  h+='<div class="sv-foot">Shared from Waypoint'+(T.at?' on '+fd(new Date(T.at+'T12:00:00'),{month:'short',day:'numeric',year:'numeric'}):'')+(hasT?'. Times are estimates.':'.')+'</div></div>';
   document.body.innerHTML=h;document.body.className='';
   const ib=document.getElementById('sv-imp');if(ib)ib.addEventListener('click',()=>{
     try{localStorage.setItem('waypoint-import',JSON.stringify(T))}catch(e){ib.textContent='Couldn’t save on this device';return}
