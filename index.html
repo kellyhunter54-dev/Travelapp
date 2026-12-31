@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311542"></script>
+<script src="config.js?v=202612311551"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -382,6 +382,9 @@ path.rt-transit{stroke:var(--transit)}
 .country::after{content:"";flex:1;height:1px;background:var(--line)}
 .country:first-child{margin-top:0}
 .country+.city .city-head{border-top:0;padding-top:2px}
+/* between cities: a straight line, never a curved one, and none right after the travel block (it already separates them) */
+.city>.city-head{border-top-left-radius:0;border-top-right-radius:0}
+.trans+.city .city-head{border-top:0}
 .snights{font-family:var(--f-mono);font-size:11.5px;font-weight:400;color:var(--muted)}
 .linkbtn.sm{font-size:12.5px;padding:4px}
 .xwrap{display:grid}
@@ -2155,6 +2158,10 @@ function saveSet(){try{const now=JSON.parse(localStorage.getItem(SKEY)||'{}'),wa
 // another window changed a setting: pick it up here too
 window.addEventListener('storage',e=>{if(e.key!==SKEY||!e.newValue)return;try{const n=JSON.parse(e.newValue),view=SET.view;Object.assign(SET,n);SET.view=view;SET_SEEN=JSON.stringify(SET);
   applyDayColors();applyTheme();applyAccent();applyFlat();renderAll();if(SET.view!=='plan')renderPage(false)}catch(x){}});
+// another window saved your trips: load them here, so this window doesn't save its older copy over them
+window.addEventListener('storage',e=>{if(e.key!==TKEY||!e.newValue)return;try{const n=JSON.parse(e.newValue);if(!n||!n.trips||!Object.keys(n.trips).length)return;
+  const cur=S&&S.id;STORE=n;initStore();S=STORE.trips[cur]||STORE.trips[STORE.current]||Object.values(STORE.trips)[0];normalize(S);STORE.current=S.id;
+  renderAll();if(SET.view!=='plan')renderPage(false)}catch(x){}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.places)&&Array.isArray(s.tags)&&Array.isArray(s.days))return s}catch(e){}return null}
 let STORE=null;try{STORE=JSON.parse(localStorage.getItem(TKEY))}catch(e){}
 if(STORE&&STORE.trips&&STORE.noDemo&&!Object.keys(STORE.trips).length){initStore();const t=blankTrip();STORE.trips[t.id]=t;STORE.current=t.id}
@@ -5476,7 +5483,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311542"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311551"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
