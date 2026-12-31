@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311008"></script>
+<script src="config.js?v=202612311024"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -71,6 +71,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .sf-btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:var(--surface);padding:14px 10px;font-weight:600;font-size:14px;color:var(--fg);transition:background-color .18s ease,color .18s ease}
 .sf-btn svg{width:19px;height:19px;color:var(--accent);transition:transform .25s var(--spring,ease)}
 .sf-btn:hover{background:var(--accent-soft)}
+.sf-btn[data-act="add-location"]{background:var(--accent);color:var(--accent-fg)}.sf-btn[data-act="add-location"] svg{color:var(--accent-fg)}.sf-btn[data-act="add-location"]:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
 .sf-btn:hover svg{transform:scale(1.12)}
 .sf-btn:active{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
 .side-head{position:relative;padding:18px 18px 12px;border-bottom:1px solid var(--line);display:grid;gap:4px}
@@ -107,6 +108,11 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
 .side-share.side-share:hover{background:var(--accent-soft)}
 .side-share svg{width:18px;height:18px}
 .side-head .tsw{margin-right:92px;max-width:calc(100% - 92px)}
+.side-head .tsw{margin-right:0;max-width:100%;width:calc(100% + 16px)}
+.side-head .tsw .tsw-row{width:100%}
+.side-head .tsw-eb{margin-right:72px}
+.side-share,.side-cog{top:8px!important;width:30px!important;height:30px!important}.side-cog{right:8px!important}.side-share{right:42px!important}
+.side-share svg{width:16px;height:16px}.side-cog svg{width:17px;height:17px}
 .share-opt{margin:6px 0}
 .guide .muted{margin:-4px 0 10px}
 .gd{border-top:1px solid var(--line)}
@@ -1369,11 +1375,13 @@ html.ui-flat .toggle{border-radius:10px}
 html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
 
 /* rail: flat icons, faint highlight */
-html.ui-flat .rail-ind{border-radius:10px;background:var(--surface-2)}
+html.ui-flat .rail-ind{background:transparent}
 html.ui-flat .rail-btn[aria-current="page"]{color:var(--fg)}
 html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
 html.ui-flat .rail-logo{border-radius:12px}
 html.ui-flat .rail-btn{text-transform:uppercase;letter-spacing:.06em;font-size:9.5px}
+html.ui-flat .bkcard{border-left:0}
+html.ui-flat :is(.card,.btn,.inp,select,textarea,.seg,.sseg,.tabs,.settabs,.srch-tabs,.chips,.chip,.toggle:not(.swonly),.dlg-card,.trip-end,.blist,.bk,.bkcard,.te-empty,.stats,.stat,.legend,.keybtn,.toast,.gtoast,.banner,.row,.day,.tsw,.code,.bkc-code,.qmenu,.qpop,.pop,.ap-list,.ap-item,.sf-btn,.ib,.side-cog,.side-share,.bico,.rail-logo,.rail-btn,.tpick,.pill,.legrow,.hst,.imp-list,.share-link,.sv-tr,.seg button,.tab,.settab,.srch-tabs button,.qopt,.leaflet-popup-content-wrapper,.leaflet-bar,.leaflet-bar a,.gm-host,.mapwrap,.mapcol,.side,.rail,.page,.tmenu,.menu,.dial){border-radius:0!important}
 
 /* list items share one outline with hairlines between, like a table */
 html.ui-flat .blist{gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
@@ -2209,11 +2217,17 @@ const GL=GM&&(()=>{
         if(e.placeId&&!ui.placing){if(e.stop)e.stop();this.fire('poiclick',{placeId:e.placeId,latlng:ll});return}
         if(e.placeId&&e.stop)e.stop();
         this.closePopup();if(ll)this.fire('click',{latlng:ll})})}
+    // plain map: one tile overlay of roads and water over Google's map; markers and routes still draw above it
+    setPlain(on){const dark=(()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches})();
+      try{const ov=this.g.overlayMapTypes;for(let i=ov.getLength()-1;i>=0;i--){const m=ov.getAt(i);if(m&&m.wpPlain)ov.removeAt(i)}
+        if(!on)return;const st=dark?'dark_nolabels':'light_nolabels';
+        const t=new GM.ImageMapType({name:'plain',tileSize:new GM.Size(256,256),maxZoom:20,getTileUrl:(c,z)=>{const n=1<<z,x=((c.x%n)+n)%n;if(c.y<0||c.y>=n)return '';return 'https://'+'abcd'[(x+c.y)%4]+'.basemaps.cartocdn.com/'+st+'/'+z+'/'+x+'/'+c.y+'@2x.png'}});
+        t.wpPlain=true;ov.push(t)}catch(e){}}
     restyle(mapId,type){
       if(mapId===this.mapId){this.g.setMapTypeId(type);return}
       if(typeof gUse==='function'&&!gUse('load')){toast('You\u2019ve reached today\u2019s limit for opening Google maps, so the style can\u2019t change until tomorrow.');return}
       const c=this.getCenter(),z=this.getZoom(),items=[...this.shown];this.closePopup();
-      items.forEach(l=>l._hide());this.build(mapId,c,z);this.g.setMapTypeId(type);items.forEach(l=>l._show(this));
+      items.forEach(l=>l._hide());this.build(mapId,c,z);this.g.setMapTypeId(type);items.forEach(l=>l._show(this));if(SET.plain)this.setPlain(true);
       if(!reduced)this.host.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'})}
     setView(c,z){c=toLL(c);this.g.moveCamera({center:c,zoom:z});return this}
     getZoom(){return this.g.getZoom()||0}
@@ -2373,6 +2387,16 @@ new MutationObserver(redrawStreets).observe(document.documentElement,{attributes
 
 const tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,crossOrigin:'',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
 let tileOk=false;
+// the plain map: roads and water only (CARTO's no-label tiles), drawn over everything else; your pins and routes stay on top
+const isDarkUI=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const plainUrl=()=>'https://{s}.basemaps.cartocdn.com/'+(isDarkUI()?'dark_nolabels':'light_nolabels')+'/{z}/{x}/{y}{r}.png';
+const plainT=L.tileLayer(plainUrl(),{subdomains:'abcd',maxZoom:19,crossOrigin:'',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'});
+function applyPlain(){
+  if(GL){if(map&&map.setPlain)map.setPlain(!!SET.plain);return}
+  if(SET.plain){plainT.setUrl(plainUrl());if(map.hasLayer(illus))map.removeLayer(illus);if(map.hasLayer(tiles))map.removeLayer(tiles);plainT.addTo(map)}
+  else{if(map.hasLayer(plainT))map.removeLayer(plainT);setBasemap(S.view.basemap)}}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(SET.plain)applyPlain()})}catch(e){}
+new MutationObserver(()=>{if(SET.plain)applyPlain()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 tiles.on('tileload',()=>{tileOk=true});
 tiles.on('tileerror',()=>{if(!tileOk&&S.view.basemap==='street'){setBasemap('illustrated');toast('The live street map can’t load here, so you’re seeing the illustrated map. It works when you open the app in your own browser.')}});
 let toastT;
@@ -2387,6 +2411,7 @@ function setBasemap(kind,user){
     $('basesw').innerHTML=[['street','Map'],['clean','Clean'],['sat','Satellite']].map(([k,l])=>'<button data-act="basemap" data-kind="'+k+'" aria-pressed="'+(t===k)+'"'+(k==='clean'&&!cid?' class="dim" title="Set up in Settings > Google Maps"':'')+'>'+l+'</button>').join('');
     pill($('basesw'),'[aria-pressed="true"]','base');return}
   S.view.basemap=kind;save();
+  if(SET.plain&&!GL){$('basesw').innerHTML='';return}
   if(kind==='street'){map.removeLayer(illus);tiles.addTo(map);setTimeout(()=>{if(!tileOk&&S.view.basemap==='street')tiles.fire('tileerror')},4500)}
   else{map.removeLayer(tiles);illus.addTo(map)}
   $('basesw').innerHTML=[['illustrated','Illustrated'],['street','Street']].map(([k,l])=>'<button data-act="basemap" data-kind="'+k+'" aria-pressed="'+(S.view.basemap===k)+'">'+l+'</button>').join('');
@@ -2578,6 +2603,8 @@ const minsFor=(mode,d)=>{const m=MODES[mode];let kmh=m.kmh,extra=m.extra;if(d>30
 const toMin=s=>{const [h,m]=String(s||'09:00').split(':').map(Number);return (h||0)*60+(m||0)};
 const clock=m=>{m=((Math.round(m)%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;if(SET.clock==='24')return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0');return ((h%12)||12)+':'+String(mm).padStart(2,'0')+(h<12?' am':' pm')};
 const dur=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');
+// distances next to travel times are optional (Settings > General)
+const kmS=d=>SET.showKm&&d!=null?' \u00b7 '+fmtKm(d):'';
 const fmtKm=d=>{if(SET.units==='mi'){const mi=d*.621371;return mi<.1?Math.max(10,Math.round(d*3280.84/10)*10)+' ft':(mi<100?mi.toFixed(1):Math.round(mi).toLocaleString('en-US'))+' mi'}return d<1?Math.max(10,Math.round(d*100)*10)+' m':(d<100?d.toFixed(1):Math.round(d).toLocaleString('en-US'))+' km'};
 // Travel between days: last stop of the previous day to the first stop of this day
 const stayForNight=n=>(S.stays||[]).find(s=>s.ci<=n&&n<s.co)||null;
@@ -2593,7 +2620,7 @@ function hotelLeg(dayId,part){
   const r=legRoute(from,to,mode);
   return {from,to,stay:st,part,mode,auto:!pref,km:r.km,min:legMins(r,mode),path:r.path,live:r.live,day:dayId};
 }
-function nightsText(st){const n=st.co-st.ci,o={month:'short',day:'numeric'};return n+' night'+(n===1?'':'s')+' · '+fmt(dayDate(st.ci),o)+' to '+fmt(dayDate(st.co),o)}
+function nightsText(st){const n=st.co-st.ci,o={month:'short',day:'numeric'};return n+' night'+(n===1?'':'s')+' · '+fmt(dayDate(st.ci),o)+' \u2013 '+fmt(dayDate(st.co),o)}
 function firstFreeNight(){for(let n=-1;n<S.days.length;n++)if(!stayForNight(n))return n;return Math.max(0,S.days.length-1)}
 // A travel day: the morning in the earlier city, then the trip, then the rest of the day in the new city
 // Day numbers: across the whole trip (1 to 20) or starting again at 1 in each city (Settings)
@@ -2708,7 +2735,7 @@ function transitionCard(t,fromC,toC){
       '<span class="trans-cities">'+esc(fromC.name)+'<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13M10 1.5 14 5l-4 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+esc(toC.name)+'</span>'+
       '<span class="trans-date">'+date+'</span>'+CHEV+'<span class="trans-how">'+how+(lg&&!(j&&j.dep&&j.arr)?'<span class="trans-dur"> · '+dur(lg.min)+'</span>':j&&jrSpan(j,base)>0?'<span class="trans-dur"> · '+durLong(jrSpan(j,base))+'</span>':'')+'</span></button>'+
     '<div class="trans-more"><div class="trans-in">'+
-    '<button class="legrow trans-mode" data-act="'+act+'" data-day="'+t.day+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc((mode?MODES[mode].label:'Choose how you travel')+' from '+fromC.name+' to '+toC.name+'. Change')+'"><span class="legmode">'+(jk?jk.icon+' '+jk.label:mode?MODES[mode].icon+' '+MODES[mode].label:'Choose how you travel')+CHEV+'</span>'+(lg?'<span class="legt">'+(j&&jrSpan(j,base)>0?'':dur(lg.min)+' · ')+fmtKm(lg.km)+'</span>':'')+'</button>';
+    '<button class="legrow trans-mode" data-act="'+act+'" data-day="'+t.day+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc((mode?MODES[mode].label:'Choose how you travel')+' from '+fromC.name+' to '+toC.name+'. Change')+'"><span class="legmode">'+(jk?jk.icon+' '+jk.label:mode?MODES[mode].icon+' '+MODES[mode].label:'Choose how you travel')+CHEV+'</span>'+(lg?'<span class="legt">'+(j&&jrSpan(j,base)>0?(SET.showKm?fmtKm(lg.km):''):dur(lg.min)+kmS(lg.km))+'</span>':'')+'</button>';
   if(j&&j.dep&&j.arr){/* the ticket card below has the times */}
   else if(lg)h+='<div class="trans-times"><span><b>'+clock(t.leave)+'</b> leave '+esc(t.fromName)+'</span><span><b>'+clock(t.leave+lg.min)+'</b> arrive '+esc(t.toName)+'</span></div>';
   else h+='<div class="trans-times"><span>Add a stop or hotel in '+esc(t.need)+' to see the distance and travel time.</span></div>';
@@ -2792,7 +2819,7 @@ function summaryHtml(){
     const ds=cityDaysAll(c.id);if(!ds.length)return;
     const a=dayIdx(ds[0].id),b=dayIdx(ds[ds.length-1].id),o={month:'short',day:'numeric'},cn=(c.country||'').trim();
     if(ci>0&&a>0){const t=cityTransition(ds[0].id),lg=t&&t.lg,md=lg?lg.mode:t&&t.mode;
-      h+='<div class="sm-hop" data-flip="smh-'+c.id+'"><span class="legline '+(md||'walk')+'" style="--dc:var(--transit)"></span>'+(md?MODES[md].icon+' '+MODES[md].label+' to ':'To ')+esc(c.name)+'<span class="legt">'+(lg?dur(lg.min)+' · '+fmtKm(lg.km):'distance not known yet')+'</span></div>'}
+      h+='<div class="sm-hop" data-flip="smh-'+c.id+'"><span class="legline '+(md||'walk')+'" style="--dc:var(--transit)"></span>'+(md?MODES[md].icon+' '+MODES[md].label+' to ':'To ')+esc(c.name)+'<span class="legt">'+(lg?dur(lg.min)+kmS(lg.km):'distance not known yet')+'</span></div>'}
     if(multi&&cn&&(!prevC||(prevC.country||'').trim()!==cn))h+='<div class="country"><span>'+esc(cn)+'</span></div>';
     prevC=c;
     const hs=S.stays.filter(st=>stayCityId(st)===c.id).sort((x,y)=>x.ci-y.ci);
@@ -2801,7 +2828,7 @@ function summaryHtml(){
     ds.forEach(d=>{
       const i=dayIdx(d.id),pl=dayPlan(d.id),stops=pl.filter(x=>!x.p.stayRef),xs=extras(d.id).length;
       h+='<div class="sm-day'+(v===d.id?' on':'')+'" data-day="'+d.id+'" style="--dc:'+dayColor(d.id)+'"><button class="sm-dmain" data-act="set-day" data-day="'+d.id+'" aria-pressed="'+(v===d.id)+'">'+
-        '<span class="num">'+(i+1)+'</span><span class="sm-dt"><b>'+fmt(dayDate(i),{weekday:'short',month:'short',day:'numeric'})+'</b><small>'+(pl.length?clock(toMin(d.start))+' to '+clock(pl.end)+' · ':'')+stops.length+' stop'+(stops.length===1?'':'s')+(xs?' · '+xs+' extra'+(xs===1?'':'s'):'')+'</small></span></button>'+
+        '<span class="num">'+(i+1)+'</span><span class="sm-dt"><b>'+fmt(dayDate(i),{weekday:'short',month:'short',day:'numeric'})+'</b><small>'+(pl.length?clock(toMin(d.start))+' \u2013 '+clock(pl.end)+' · ':'')+stops.length+' stop'+(stops.length===1?'':'s')+(xs?' · '+xs+' extra'+(xs===1?'':'s'):'')+'</small></span></button>'+
         '<button class="ib sm-open" data-act="open-day" data-day="'+d.id+'" aria-label="Open Day '+dn(i)+' in Daily Plan" title="Open in Daily Plan"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg></button>'+
         '<div class="sm-stops">'+(stops.length?stops.map(x=>'<span class="sm-s"><i>'+esc(tagOf(x.p).icon)+'</i>'+esc(x.p.name)+'</span>').join('<span class="sm-arr" aria-hidden="true">›</span>'):'<span class="sm-none">Nothing planned yet</span>')+'</div></div>';
     });
@@ -2954,8 +2981,8 @@ const qm={el:null,btn:null};
 function shortRange(t){const a=new Date(t.trip.start+'T12:00:00'),b=new Date(a);b.setDate(b.getDate()+t.days.length-1);
   const m=d=>d.toLocaleDateString('en-US',{month:'short'});
   if(t.days.length<2)return m(a)+' '+a.getDate()+', '+a.getFullYear();
-  if(a.getFullYear()!==b.getFullYear())return m(a)+' '+a.getDate()+', '+a.getFullYear()+' to '+m(b)+' '+b.getDate()+', '+b.getFullYear();
-  return m(a)+' '+a.getDate()+' to '+(a.getMonth()===b.getMonth()?'':m(b)+' ')+b.getDate()+', '+b.getFullYear()}
+  if(a.getFullYear()!==b.getFullYear())return m(a)+' '+a.getDate()+', '+a.getFullYear()+' \u2013 '+m(b)+' '+b.getDate()+', '+b.getFullYear();
+  return m(a)+' '+a.getDate()+' \u2013 '+(a.getMonth()===b.getMonth()?'':m(b)+' ')+b.getDate()+', '+b.getFullYear()}
 function openTripMenu(btn){
   if(qm.btn===btn){closeQuick();return}
   closeQuick(true);
@@ -3242,14 +3269,18 @@ function setPlacing(on,kind){ui.placing=on;if(map.setCursor)map.setCursor(on);ui
 /* ---------- Sidebar + toolbar ---------- */
 const countriesOf=()=>[...new Set(S.cities.map(c=>(c.country||'').trim()).filter(Boolean))];
 function countryTitle(){const cs=countriesOf();if(!cs.length)return S.trip.name;if(cs.length===1)return cs[0];if(cs.length===2)return cs[0]+' & '+cs[1];return cs.slice(0,-1).join(', ')+' & '+cs[cs.length-1]}
+function fitTitle(){const h=$('trip-name');if(!h)return;h.style.fontSize='';const max=parseFloat(getComputedStyle(h).fontSize)||30;let fs=max;
+  while(h.scrollWidth>h.clientWidth+1&&fs>16){fs-=1;h.style.fontSize=fs+'px'}}
+addEventListener('resize',()=>{clearTimeout(fitTitle.t);fitTitle.t=setTimeout(fitTitle,120)});
+try{document.fonts.ready.then(()=>fitTitle())}catch(e){}
 function renderHead(){
   const ct=countryTitle();$('trip-name').textContent=ct;$('trip-eyebrow').textContent=ct===S.trip.name?'Trip plan':S.trip.name;
   const n=S.days.length,a=dayDate(0),b=dayDate(n-1);
-  const range=n>1?fmt(a,{month:'short',day:'numeric'})+' to '+fmt(b,{month:'short',day:'numeric',year:'numeric'}):fmt(a,{month:'short',day:'numeric',year:'numeric'});
+  const range=n>1?fmt(a,{month:'short',day:'numeric'})+' \u2013 '+fmt(b,{month:'short',day:'numeric',year:'numeric'}):fmt(a,{month:'short',day:'numeric',year:'numeric'});
   const nc=S.cities.length;$('trip-meta').textContent=range+' · '+n+' day'+(n>1?'s':'')+(nc>1?' · '+nc+' cities':'')+' · '+S.places.length+' places';
   const tabs=[['sum','Overview',S.days.length],['plan','Daily Plan',S.places.filter(p=>p.main).length]];
   $('tabs').innerHTML=tabs.map(([id,l,c])=>'<button class="tab" role="tab" data-act="tab" data-tab="'+id+'" aria-selected="'+(ui.tab===id)+'">'+l+'<span class="n">'+c+'</span></button>').join('');
-  pill($('tabs'),'[aria-selected="true"]','tabs');
+  pill($('tabs'),'[aria-selected="true"]','tabs');requestAnimationFrame(fitTitle);
 }
 function rowExtra(p,withSelect){
   const t=tagOf(p);
@@ -3262,10 +3293,10 @@ function stayOpts(v){const list=STAYS.includes(v)?STAYS:STAYS.concat(v).sort((a,
 function detailHtml(x,open){
   const p=x.p;let s='<li class="detail-wrap'+(open?' open':'')+'" data-for="'+p.id+'" style="--dc:'+dayColor(p.day)+'"><div class="detail-clip"><div class="detail">';
   if(x.leg){const lg=x.leg;
-    s+='<div class="dt-leg"><span class="dt-mi">'+MODES[lg.mode].icon+'</span><div><b>'+MODES[lg.mode].label+' from '+esc(lg.from.name)+'</b><span class="mono">'+dur(lg.min)+' · '+fmtKm(lg.km)+'</span></div></div>';
+    s+='<div class="dt-leg"><span class="dt-mi">'+MODES[lg.mode].icon+'</span><div><b>'+MODES[lg.mode].label+' from '+esc(lg.from.name)+'</b><span class="mono">'+dur(lg.min)+kmS(lg.km)+'</span></div></div>';
   }else{const pl=dayPlan(p.day);
-    if(pl.morning&&pl[0]&&pl[0].p===p){const xi=pl.morning;s+='<div class="dt-leg"><span class="dt-mi">'+MODES[xi.mode].icon+'</span><div><b>'+MODES[xi.mode].label+' from '+esc(xi.stay.name)+'</b><span class="mono">'+dur(xi.min)+' · '+fmtKm(xi.km)+'</span></div></div>'}
-    else if(pl.tin&&pl[0]&&pl[0].p===p){const xi=pl.tin;s+='<div class="dt-leg"><span class="dt-mi">'+MODES[xi.mode].icon+'</span><div><b>'+MODES[xi.mode].label+' from '+esc(xi.from.name)+' (Day '+dn(dayIdx(xi.prevDay))+')</b><span class="mono">'+dur(xi.min)+' · '+fmtKm(xi.km)+'</span></div></div>'}
+    if(pl.morning&&pl[0]&&pl[0].p===p){const xi=pl.morning;s+='<div class="dt-leg"><span class="dt-mi">'+MODES[xi.mode].icon+'</span><div><b>'+MODES[xi.mode].label+' from '+esc(xi.stay.name)+'</b><span class="mono">'+dur(xi.min)+kmS(xi.km)+'</span></div></div>'}
+    else if(pl.tin&&pl[0]&&pl[0].p===p){const xi=pl.tin;s+='<div class="dt-leg"><span class="dt-mi">'+MODES[xi.mode].icon+'</span><div><b>'+MODES[xi.mode].label+' from '+esc(xi.from.name)+' (Day '+dn(dayIdx(xi.prevDay))+')</b><span class="mono">'+dur(xi.min)+kmS(xi.km)+'</span></div></div>'}
     else s+='<div class="dt-sub">First stop of the day.</div>'}
   s+='<div class="dt-grid"><button type="button" class="dt-set" data-act="set-arrive" data-id="'+p.id+'" title="Set your own arrival time"><span class="lab">Arrive'+(x.fixed?' · yours':'')+'</span><b>'+clock(x.arrive)+'<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></b></button><div><span class="lab">Leave</span><b>'+clock(x.leave)+'</b></div>'+
     (x.dep!=null?'<div><span class="lab">'+(p.jr.kind==='car'?'Pick-up':'Departs')+'</span><b>'+clock(x.dep)+'</b></div></div>':
@@ -3363,7 +3394,7 @@ function cityHead(c){
   return '<section class="city'+(cc?' ccol':'')+(v===c.id?' cfocus':'')+(v!=='all'&&!mine?' cdim':'')+'" data-city="'+c.id+'"><div class="city-head" data-flip="ch-'+c.id+'">'+
     '<button class="ib chev" data-act="collapse-city" data-city="'+c.id+'" aria-expanded="'+!cc+'" aria-label="Show or hide '+esc(c.name)+'">'+SVG.down+'</button>'+
     '<button class="city-h" data-act="set-day" data-day="'+c.id+'" aria-pressed="'+(v===c.id)+'" title="Show only '+esc(c.name)+' on the map. Press and hold, or drag, to reorder cities"><span class="city-n">'+esc(c.name)+'</span>'+
-    '<span class="city-d">'+(a===b?'Day '+cdn(c,a,ds):'Days '+cdn(c,a,ds)+' to '+cdn(c,b,ds))+' · '+fmt(dayDate(a),o)+(a===b?'':' to '+fmt(dayDate(b),o))+' · '+stops+' stop'+(stops===1?'':'s')+'</span></button>'+
+    '<span class="city-d">'+(a===b?'Day '+cdn(c,a,ds):'Days '+cdn(c,a,ds)+' \u2013 '+cdn(c,b,ds))+' · '+fmt(dayDate(a),o)+(a===b?'':' \u2013 '+fmt(dayDate(b),o))+' · '+stops+' stop'+(stops===1?'':'s')+'</span></button>'+
     (()=>{let free=null;for(let n=(a===0?-1:a);n<=b;n++)if(!stayForNight(n)){free=n;break}
       return '<button class="ib city-hotel" data-act="add-stay" data-ci="'+(free!=null?free:b)+'" aria-label="Add a hotel in '+esc(c.name)+'" title="Add a hotel in '+esc(c.name)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21v-7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7"/><path d="M4 12V9.5A1.5 1.5 0 0 1 5.5 8H10a1.5 1.5 0 0 1 1.5 1.5V12"/><path d="M2 18.5h20"/><path d="M18 2.5v6M15 5.5h6"/></svg></button>'})()+
     '<button class="ib" data-act="edit-city" data-city="'+c.id+'" aria-label="Edit '+esc(c.name)+'">'+SVG.edit+'</button></div>'+
@@ -3375,7 +3406,7 @@ function cityStays(c,a,b){
   const list=S.stays.filter(st=>stayCityId(st)===c.id).sort((x,y)=>x.ci-y.ci);if(!list.length)return '';
   const o={month:'short',day:'numeric'};
   return '<div class="cstays" data-flip="cs-'+c.id+'">'+list.map(st=>{const n=st.co-st.ci;
-    return '<button class="hst" data-act="edit-stay" data-stay="'+st.id+'" title="Edit hotel"><span class="hst-i" aria-hidden="true">🛏️</span><span class="hst-n">'+esc(st.name)+'</span><span class="hst-d">'+n+' night'+(n===1?'':'s')+'<span class="hst-r"> · '+(()=>{const x=dayDate(st.ci),y=dayDate(st.co);return fmt(x,o)+' to '+(x.getMonth()===y.getMonth()?y.getDate():fmt(y,o))})()+'</span></span></button>'}).join('')+'</div>';
+    return '<button class="hst" data-act="edit-stay" data-stay="'+st.id+'" title="Edit hotel"><span class="hst-i" aria-hidden="true">🛏️</span><span class="hst-n">'+esc(st.name)+'</span><span class="hst-d">'+n+' night'+(n===1?'':'s')+'<span class="hst-r"> · '+(()=>{const x=dayDate(st.ci),y=dayDate(st.co);return fmt(x,o)+' \u2013 '+(x.getMonth()===y.getMonth()?y.getDate():fmt(y,o))})()+'</span></span></button>'}).join('')+'</div>';
 }
 function hotelRow(st,part,i,time){
   const linked=linkedStop(st,S.days[i].id);
@@ -3383,7 +3414,7 @@ function hotelRow(st,part,i,time){
   return '<li class="hrow'+(part==='e'?' tail':'')+'" data-flip="h'+part+'-'+S.days[i].id+'"'+(part==='e'?' data-hdrag="'+st.id+'" data-part="e" title="Drag into the day to check in earlier, for example right after checking out"':'')+'><span class="hnum" aria-hidden="true">'+SVG.home+'</span><button class="row-main" data-act="edit-stay" data-stay="'+st.id+'"><span class="nm"><span class="hlab">'+lab+'</span> '+esc(st.name)+'</span><span class="stime">'+(time||'')+'</span></button></li>';
 }
 function hlegRow(lg){
-  return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span><span class="legmode">'+MODES[lg.mode].icon+' '+MODES[lg.mode].label+CHEV+'</span><span class="legt">'+dur(lg.min)+' · '+fmtKm(lg.km)+'</span></button></li>';
+  return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span><span class="legmode">'+MODES[lg.mode].icon+' '+MODES[lg.mode].label+CHEV+'</span><span class="legt">'+dur(lg.min)+kmS(lg.km)+'</span></button></li>';
 }
 function xferRow(x,dir){
   const other=dir==='in'?x.prevDay:x.day,oi=dayIdx(other)+1,place=dir==='in'?x.from:x.to;
@@ -3417,8 +3448,8 @@ function daySection(d,i,part,tr,cty){let h='';const DN=part==='a'&&SET.dayNum===
           if(!inPart(k))return;
           const p=x.p,t=tagOf(p),open=ui.open===p.id;
           if(x.leg&&x.leg.travel&&tr&&tr.kind==='s'){if(!part){const pc=S.cities.find(c=>c.id===S.days[i-1].city);h+='<li class="trans-li">'+transitionCard(tr,pc,cty)+'</li>'}}
-          else if(x.leg&&x.leg.jr){const jk=JK[x.leg.jr.kind];h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow jr-leg" data-act="edit" data-id="'+x.leg.from.id+'" aria-label="'+esc(jk.label+' details')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+jk.icon+' '+esc(jk.label+(x.leg.jr.num?' '+x.leg.jr.num:''))+'</span><span class="legt">'+dur(x.leg.min)+' · '+fmtKm(x.leg.km)+'</span></button></li>'}
-          else if(x.leg)h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow" data-act="leg-menu" data-id="'+p.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[x.leg.mode].label+' to '+p.name+'. Change how you get there')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+MODES[x.leg.mode].icon+' '+MODES[x.leg.mode].label+'<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="legt">'+dur(x.leg.min)+' · '+fmtKm(x.leg.km)+'</span></button></li>';
+          else if(x.leg&&x.leg.jr){const jk=JK[x.leg.jr.kind];h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow jr-leg" data-act="edit" data-id="'+x.leg.from.id+'" aria-label="'+esc(jk.label+' details')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+jk.icon+' '+esc(jk.label+(x.leg.jr.num?' '+x.leg.jr.num:''))+'</span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>'}
+          else if(x.leg)h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow" data-act="leg-menu" data-id="'+p.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[x.leg.mode].label+' to '+p.name+'. Change how you get there')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+MODES[x.leg.mode].icon+' '+MODES[x.leg.mode].label+'<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>';
           h+='<li class="row'+(open?' open':'')+'" data-flip="r-'+p.id+'" data-drag="'+p.id+'"><span class="num">'+(k+1)+'</span><button class="row-main" data-act="open" data-id="'+p.id+'" aria-expanded="'+open+'"><span class="ico">'+esc(t.icon)+'</span><span class="nm">'+stopName(p,i,k===plan.length-1)+(p.jr?'<small class="jr-sub'+(x.late?' bad':'')+'">'+JK[p.jr.kind].icon+' '+esc([p.jr.num||JK[p.jr.kind].label,p.jr.dep?(p.jr.kind==='car'?'pick-up ':'departs ')+clock24(p.jr.dep):'',p.jr.seat?'seat '+p.jr.seat:''].filter(Boolean).join(' · '))+'</small>':'')+'</span><span class="stime'+(x.fixed?' fixed':'')+'">'+clock(x.arrive)+'</span></button></li>';
           if(open)h+=detailHtml(x,true);
         });
@@ -3919,7 +3950,7 @@ function cityDatesText(c){
   return h}
 function cityRangeText(c,n){
   const ds=cityDays(c.id);if(!ds.length)return '';const sh=sharedAfter(c.id)?1:0,k0=dayIdx(ds[0].id),cur=ds.length+sh,f=d=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-  let h='<b>'+f(dayDate(k0))+(n>1?' to '+f(dayDate(k0+n-1)):'')+'</b>';
+  let h='<b>'+f(dayDate(k0))+(n>1?' \u2013 '+f(dayDate(k0+n-1)):'')+'</b>';
   if(n!==cur){const ph=S.cities.find(x=>x.ph),open=ph?cityDays(ph.id).length:0,last=S.days.length-1;
     if(n>cur){const take=Math.min(open,n-cur),grow=n-cur-take;
       h+='<br>'+(take?'Uses '+take+' of your open day'+(take>1?'s':'')+'. ':'')+(grow?'Adds '+grow+' day'+(grow>1?'s':'')+', so later cities move '+grow+' day'+(grow>1?'s':'')+' later and the trip ends '+f(dayDate(last+grow))+'.':'')}
@@ -4570,7 +4601,7 @@ function countdown(){
   if(de>=0)return {txt:'Day '+(1-dd)+' of '+S.days.length,cls:'now'};
   return {txt:'Trip ended',cls:'past'};
 }
-const tripRange=t=>{const a=new Date(t.trip.start+'T12:00:00'),b=new Date(t.trip.start+'T12:00:00');b.setDate(b.getDate()+t.days.length-1);const o={month:'short',day:'numeric'};return fmt(a,o)+(t.days.length>1?' to '+fmt(b,a.getFullYear()===b.getFullYear()?o:{month:'short',day:'numeric',year:'numeric'}):'')+', '+b.getFullYear()};
+const tripRange=t=>{const a=new Date(t.trip.start+'T12:00:00'),b=new Date(t.trip.start+'T12:00:00');b.setDate(b.getDate()+t.days.length-1);const o={month:'short',day:'numeric'};return fmt(a,o)+(t.days.length>1?' \u2013 '+fmt(b,a.getFullYear()===b.getFullYear()?o:{month:'short',day:'numeric',year:'numeric'}):'')+', '+b.getFullYear()};
 
 /* ---------- rail ---------- */
 const MORE_VIEWS=['budget','packing','notes','trips','settings'];
@@ -4890,7 +4921,7 @@ function pgOverview(){
   const cd=countdown(),ts=tripStats(),bs=budgetStats(),stops=S.places.filter(p=>p.main&&!p.stayRef).length,extrasN=S.places.filter(p=>!p.main).length;
   const packed=S.packing.filter(k=>k.done).length;
   const n=S.days.length,o={month:'short',day:'numeric'};
-  let h=pageHead(esc(S.trip.name),fmt(dayDate(0),o)+' to '+fmt(dayDate(n-1),{month:'short',day:'numeric',year:'numeric'})+' <span class="cd '+cd.cls+'">'+cd.txt+'</span>',
+  let h=pageHead(esc(S.trip.name),fmt(dayDate(0),o)+' \u2013 '+fmt(dayDate(n-1),{month:'short',day:'numeric',year:'numeric'})+' <span class="cd '+cd.cls+'">'+cd.txt+'</span>',
     '<button class="btn primary" data-act="view" data-view="plan">Open itinerary</button>','Dashboard',true);
   if(!canSync()&&GCID&&SHARE_API&&!(SET.signNudge&&Date.now()-SET.signNudge<14*864e5))h+='<section class="card nudge"><span class="nudge-i">'+ico('<circle cx="10" cy="7" r="3.2"/><path d="M3.8 17c.8-3.2 3.3-5 6.2-5s5.4 1.8 6.2 5"/>')+'</span><div><b>Your trips are only on this device</b><small>Sign in with Google to save them to your account and use them on your phone and computer.</small></div><div class="nudge-acts"><button class="btn primary small" data-act="open-account">Sign in</button><button class="btn small" data-act="nudge-hide">Not now</button></div></section>';
   const modes=Object.keys(ts.byMode).sort((a,b)=>ts.byMode[b]-ts.byMode[a]).slice(0,2).map(m=>MODES[m].icon+' '+fmtKm(ts.byMode[m])).join(' · ');
@@ -4907,7 +4938,7 @@ function pgOverview(){
     if(ci>0){const t=a>0?cityTransition(ds[0].id):null,lg=t&&t.lg;
       h+='<div class="hop">'+(lg?'<span class="hop-m">'+MODES[lg.mode].icon+'</span><span class="hop-t">'+dur(lg.min)+'</span>':'<span class="hop-t">·</span>')+'</div>'}
     const hs=[...new Set(ds.map((d,k)=>stayForNight(a+k)).filter(Boolean))];
-    h+='<button class="rcity" data-act="goto-city" data-city="'+c.id+'"><span class="rc-n">'+esc(c.name)+'</span><span class="rc-d">'+fmt(dayDate(a),o)+(a===b?'':' to '+fmt(dayDate(b),o))+' · '+ds.length+' day'+(ds.length>1?'s':'')+'</span>'+(hs.length?'<span class="rc-h">🛏️ '+hs.map(x=>esc(x.name)).join(', ')+'</span>':'')+
+    h+='<button class="rcity" data-act="goto-city" data-city="'+c.id+'"><span class="rc-n">'+esc(c.name)+'</span><span class="rc-d">'+fmt(dayDate(a),o)+(a===b?'':' \u2013 '+fmt(dayDate(b),o))+' · '+ds.length+' day'+(ds.length>1?'s':'')+'</span>'+(hs.length?'<span class="rc-h">🛏️ '+hs.map(x=>esc(x.name)).join(', ')+'</span>':'')+
       '<span class="rc-dots">'+ds.map(d=>'<i style="--dc:'+dayColor(d.id)+'"></i>').join('')+'</span></button>';
   });
   h+='</div></section>';
@@ -4923,7 +4954,7 @@ function pgOverview(){
   S.days.forEach((d,i)=>{const pl=dayPlan(d.id),c=cityOf(d.id),tr=pl.reduce((a,x)=>a+(x.leg?x.leg.min:0),0)+[pl.tin,pl.tout,pl.morning,pl.evening].reduce((a,x)=>a+(x?x.min:0),0);
     h+='<button class="drow" data-act="goto-day" data-day="'+d.id+'" style="--dc:'+dayColor(d.id)+'"><span class="num">'+(i+1)+'</span><span class="dr-d"><b>'+fmt(dayDate(i),{weekday:'short',month:'short',day:'numeric'})+'</b><small>'+esc(c?c.name:'')+'</small></span>'+
       '<span class="dr-s">'+(pl.length?pl.filter(x=>!x.p.stayRef).slice(0,3).map(x=>esc(x.p.name)).join(', ')+(pl.length>3?'…':''):'<i>Nothing planned yet</i>')+'</span>'+
-      '<span class="dr-t">'+(pl.length?clock(pl[0].arrive)+' to '+clock(pl.end):'')+'</span><span class="dr-m">'+(tr?dur(tr):'')+'</span></button>'});
+      '<span class="dr-t">'+(pl.length?clock(pl[0].arrive)+' \u2013 '+clock(pl.end):'')+'</span><span class="dr-m">'+(tr?dur(tr):'')+'</span></button>'});
   h+='</div></section>';
   return h;
 }
@@ -5139,6 +5170,7 @@ function pgSettings(){
   cut('look');
   h+='<section class="card set"><div class="card-h"><h2>Units and formats</h2></div>'+
     row('Distances','',seg('set-units',SET.units,[['km','Kilometres'],['mi','Miles']]))+
+    row('Show distances','Add the distance next to each travel time in the itinerary, like 12 min \u00b7 900 m',sw('set-showkm',!!SET.showKm))+
     row('Time','',seg('set-clock',SET.clock,[['12','9:30 pm'],['24','21:30']]))+
     row('Day numbers','Count days across the whole trip, or start again at Day 1 in each city',seg('set-daynum',SET.dayNum==='city'?'city':'trip',[['trip','Whole trip'],['city','Each city']]))+'</section>';
   h+='<section class="card set"><div class="card-h"><h2>Starting up</h2></div>'+
@@ -5148,7 +5180,7 @@ function pgSettings(){
   cut('general');
   {const g=!!GL,cid=g&&window.GMODE&&window.GMODE.cleanMapId,cur=g?((SET.gtype||S.view.gtype||'street')==='clean'&&!cid?'street':(SET.gtype||S.view.gtype||'street')):S.view.basemap;
     const opts=g?[['street','Map'],['clean','Clean'],['sat','Satellite']].filter(o=>o[0]!=='clean'||cid):[['illustrated','Illustrated'],['street','Street']];
-    h+='<section class="card set"><div class="card-h"><h2>Map style</h2></div>'+row('Map look',g?'How the map looks. Clean needs a clean map style set up below':'The built-in illustrated map, or street map tiles',seg('set-basemap',cur,opts))+'</section>'}
+    h+='<section class="card set"><div class="card-h"><h2>Map style</h2></div>'+row('Map look',g?'How the map looks. Clean needs a clean map style set up below':'The built-in illustrated map, or street map tiles',seg('set-basemap',cur,opts))+row('Plain map','Covers the map with a simple one: just the roads, water and your pins. No shops, labels or anything else',sw('set-plain',!!SET.plain))+'</section>'}
   h+=googleCard();
   cut('maps');
   const tagUse=id=>Object.values(STORE.trips).reduce((n,T)=>n+T.places.filter(p=>p.tag===id).length,0)+STORE.library.filter(l=>l.tag===id).length;
@@ -5172,7 +5204,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311008"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311024"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5396,7 +5428,7 @@ function openNewTrip(){
 }
 function ntSpan(a,b){if(!a||!b)return 0;const d=Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5)+1;return isFinite(d)?d:0}
 function ntDaysText(a,b){const n=ntSpan(a,b);if(n<1)return '<span class="bad">The last day is before the first day</span>';if(n>90)return '<span class="bad">That\u2019s '+n+' days. Trips can be up to 90 days.</span>';
-  return '<b>'+n+' day'+(n===1?'':'s')+'</b> \u00b7 '+fmtShort(a)+(n>1?' to '+fmtShort(b):'')}
+  return '<b>'+n+' day'+(n===1?'':'s')+'</b> \u00b7 '+fmtShort(a)+(n>1?' \u2013 '+fmtShort(b):'')}
 function fmtShort(iso){try{return new Date(iso+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}catch(e){return iso}}
 function ntSync(e){const a=$('f-ts'),b=$('f-te');if(!a||!b)return;
   if(e&&e.target===a&&a.value){const span=Math.max(1,ui.form.span||ntSpan(ui.form.a||a.value,b.value)||7);const d=new Date(a.value+'T12:00:00');d.setDate(d.getDate()+span-1);b.value=d.toISOString().slice(0,10)}
@@ -5643,9 +5675,11 @@ document.addEventListener('click',e=>{
     case 'del-trip':{const id=b.dataset.trip;if(ui.armed!=='deltrip-'+id){ui.armed='deltrip-'+id;b.classList.add('armed');b.textContent='Click again';break}
       ui.armed=null;const name=STORE.trips[id].trip.name;delete STORE.trips[id];if(id===S.id){openTrip(Object.keys(STORE.trips)[0],'trips')}else{save();renderPage(false)}gtoast('Deleted '+name);break}
     case 'set-theme':SET.theme=b.dataset.v;saveSet();applyTheme();renderPage(false);break;
+    case 'set-showkm':SET.showKm=!SET.showKm;saveSet();renderAll();renderPage(false);break;
     case 'set-units':SET.units=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-clock':SET.clock=b.dataset.v;saveSet();renderAll();renderPage(false);break;
     case 'set-map':SET.map=b.dataset.v;saveSet();renderPage(false);break;
+    case 'set-plain':SET.plain=!SET.plain;saveSet();applyPlain();renderPage(false);break;
     case 'set-basemap':setBasemap(b.dataset.v,true);renderPage(false);break;
     case 'set-motion':SET.motion=b.dataset.v;saveSet();applyMotion();renderPage(false);break;
     case 'sync-now':syncNow();break;
@@ -5763,7 +5797,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 // the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
 {let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
-applyTheme();applyMotion();applyFont();applyFlat();applyPins();renderRail();
+applyTheme();applyMotion();applyFont();applyFlat();applyPins();renderRail();try{applyPlain()}catch(e){}
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
 sheetInit();appSetup();
@@ -5853,13 +5887,13 @@ if(window.GAUTHFAIL)window.onGoogleAuthFail();
     else{cur.items.push({i,sts:D.st});cur.last=i}
     if(D.h&&!cur.hotels.includes(D.h))cur.hotels.push(D.h)});
   const last=T.d.length-1,cities=groups.map(g=>cityName(g.c)).filter((v,i,a)=>v&&a.indexOf(v)===i);
-  let h='<div class="sv"><header class="sv-top"><div class="sv-eye">Trip itinerary</div><h1>'+esc(T.n)+'</h1><div class="sv-meta">'+fd(dateOf(0),{month:'short',day:'numeric'})+' to '+fd(dateOf(last),{month:'short',day:'numeric',year:'numeric'})+' · '+T.d.length+' day'+(T.d.length===1?'':'s')+' · '+cities.length+' cit'+(cities.length===1?'y':'ies')+'</div>'+
+  let h='<div class="sv"><header class="sv-top"><div class="sv-eye">Trip itinerary</div><h1>'+esc(T.n)+'</h1><div class="sv-meta">'+fd(dateOf(0),{month:'short',day:'numeric'})+' \u2013 '+fd(dateOf(last),{month:'short',day:'numeric',year:'numeric'})+' · '+T.d.length+' day'+(T.d.length===1?'':'s')+' · '+cities.length+' cit'+(cities.length===1?'y':'ies')+'</div>'+
     '<div class="sv-route">'+cities.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>'+
     '<div class="sv-acts"><button type="button" class="sv-imp" id="sv-imp"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v9M6 9l4 4 4-4M4 16h12"/></svg>Add to my trips</button><small>Makes your own copy you can edit. The person who shared it won’t see your changes.</small></div></header>';
   h+=flHtml(T.f&&T.f.t,'Getting there');
   groups.forEach(g=>{
     if(g.before)h+=g.before;
-    h+='<section class="sv-city"><div class="sv-ch"><h2>'+esc(cityName(g.c))+'</h2><small>'+fd(dateOf(g.first),{month:'short',day:'numeric'})+(g.last>g.first?' to '+fd(dateOf(g.last),{month:'short',day:'numeric'}):'')+'</small></div>'+
+    h+='<section class="sv-city"><div class="sv-ch"><h2>'+esc(cityName(g.c))+'</h2><small>'+fd(dateOf(g.first),{month:'short',day:'numeric'})+(g.last>g.first?' \u2013 '+fd(dateOf(g.last),{month:'short',day:'numeric'}):'')+'</small></div>'+
       (g.hotels.length?'<div class="sv-hotel">Staying at '+g.hotels.map(x=>'<b>'+esc(x)+'</b>').join(', then ')+'</div>':'');
     g.items.forEach(it=>{h+=dayHtml(it.i,it.sts,it.part,it.tag?'<span class="tag">'+esc(it.tag)+'</span>':'');if(it.after)h+=it.after});
     h+='</section>'});
