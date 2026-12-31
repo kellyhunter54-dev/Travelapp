@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311127"></script>
+<script src="config.js?v=202612311128"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1378,7 +1378,7 @@ html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
 /* rail: flat icons, faint highlight */
 html.ui-flat .rail-ind{background:transparent;will-change:transform;backface-visibility:hidden;transition:transform .5s cubic-bezier(.22,1,.36,1)}
 /* a thin green bar on the rail's right edge marks the page you're on; it slides with the selection */
-html.ui-flat .rail-ind::after{content:'';position:absolute;top:18%;bottom:18%;right:-8px;width:3px;border-radius:3px 0 0 3px;background:var(--accent)}
+html.ui-flat .rail-ind::after{content:'';position:absolute;top:18%;bottom:18%;right:-8px;width:2px;border-radius:0;background:var(--accent)}
 .mapwrap.plain-on::after{content:'Plain map: Esri, HERE, Garmin, OpenStreetMap';position:absolute;right:6px;bottom:20px;z-index:1001;font-size:10px;color:var(--muted);opacity:.75;pointer-events:none}
 html.ui-flat .rail-btn[aria-current="page"]{color:var(--fg)}
 html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
@@ -5219,7 +5219,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311127"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311128"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
