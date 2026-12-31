@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311420"></script>
+<script src="config.js?v=202612311428"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1460,6 +1460,24 @@ html.ui-flat .sseg button:hover{color:var(--fg)}
 html.ui-flat .sseg button[aria-pressed="true"],html.ui-flat .sseg button[aria-pressed="true"]+button[aria-pressed="true"]{background:none;color:var(--accent);box-shadow:none}
 html.ui-flat .sseg button[aria-pressed="true"]+button{box-shadow:none}
 html.ui-flat :is(.cd,.status,.lib-in i,.libcity h3 span,.tagcard,.lib,.tcard,.sseg,.libc-add,.lcity-add,.imp-cities span,.tc-top span){border-radius:0!important}
+/* fewer lines: no boxes around things; whitespace does the grouping and a thin line only separates big sections */
+html.ui-flat .pg .card,html.ui-flat .pg .stats,html.ui-flat .pg .stat,html.ui-flat .pg .blist{border-color:transparent!important;background:none;box-shadow:none}
+html.ui-flat .pg .stats{gap:24px;padding:0}
+html.ui-flat .pg .stat{padding:18px 0}
+html.ui-flat .pg>*:not(.pg-head):not(.settabs)+*:not(.pg-head){margin-top:0;border-top:1px solid var(--line)}
+html.ui-flat .pg>.nudge{border-radius:14px!important;background:color-mix(in srgb,var(--accent) 7%,transparent)!important;margin-bottom:8px}
+html.ui-flat .pg>.nudge+*{border-top:0!important}
+html.ui-flat :is(.cols,.packgrid,.tgrid,.liblist,.tagset){gap:28px;padding:0}
+html.ui-flat :is(.cols,.packgrid,.tgrid,.liblist,.tagset)>*{margin:0;border-color:transparent!important;background:none}
+html.ui-flat .pg .card:not(.nudge){padding-left:0;padding-right:0}
+html.ui-flat .tgrid>.tcard,html.ui-flat .liblist>.lib,html.ui-flat .tagset>.tagcard{background:var(--surface-2)!important;border-radius:12px!important}
+html.ui-flat .tgrid>.tcard.cur{box-shadow:inset 0 0 0 1.5px var(--accent)}
+html.ui-flat .tagset,html.ui-flat .liblist{gap:10px}
+html.ui-flat .blist>.bk+.bk{border-top:1px solid var(--line)}
+/* toolbars: one line under each bar, nothing between the buttons */
+html.ui-flat .mapcol>.bar>*,html.ui-flat .mapcol .bar>*{border-left-color:transparent!important;border-right-color:transparent!important}
+html.ui-flat .mapcol .bar .seg button+button,html.ui-flat .mapcol .bar .chip+.chip,html.ui-flat .mapcol .bar .chip[aria-pressed="true"]+.chip,html.ui-flat .mapcol .bar .chips .chip:last-child{box-shadow:none}
+html.ui-flat .tabs .tab+.tab{box-shadow:none}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
 html.ui-flat .side-scroll .day{margin:0 -8px;padding:12px 14px}
@@ -5320,7 +5338,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311420"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311428"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
