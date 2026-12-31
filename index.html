@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311524"></script>
+<script src="config.js?v=202612311528"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1503,6 +1503,7 @@ html.ui-flat .tpick:hover{background:none!important;text-decoration:underline;te
 /* icon tiles are circles, not squares */
 /* the picked or hovered stop is a soft bubble */
 html.ui-flat .row.row.row{border-radius:14px!important}
+html.ui-flat .side-scroll li.row{margin-left:-8px;margin-right:-8px;padding-left:12px;padding-right:14px}
 html.ui-flat .bico.bico.bico,html.ui-flat .tg-ico.tg-ico.tg-ico{border-radius:50%!important}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
@@ -3335,8 +3336,8 @@ function savedVisible(){if(!SET.showSaved)return [];const used=new Set(S.places.
 function savedIcon(l){const t=TAGS.find(x=>x.id===l.tag)||{icon:'📍',color:'#64748B'};
   return ML.divIcon({className:'',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-10],html:'<div class="pin pin-saved" style="--c:'+esc(t.color)+'">'+emo(t.icon,12)+'</div>'})}
 function savedPopup(l){const t=TAGS.find(x=>x.id===l.tag)||{icon:'📍',name:'Saved'};
-  return '<div class="pop"><div class="pop-tag">'+esc(t.icon)+' '+esc(t.name)+' · Saved</div><h3>'+esc(l.name)+'</h3>'+(l.city?'<p class="pop-meta">'+esc([l.city,l.country].filter(Boolean).join(', '))+'</p>':'')+(l.notes?'<p class="pop-notes">'+esc(l.notes)+'</p>':'')+
-    '<div class="pop-acts"><button class="btn small primary" data-pact="lib-day" data-main="1" data-lib="'+l.id+'">Add as a stop</button><button class="btn small primary" data-pact="lib-day" data-lib="'+l.id+'">If there\u2019s time</button><button class="btn small" data-pact="lib-open" data-lib="'+l.id+'">Edit</button></div></div>'}
+  return '<div class="pop"><button class="pop-kind" data-pact="lib-day" data-lib="'+l.id+'" title="Add it for If there\u2019s time (on the map, not on the route)" aria-label="Add it for If there\u2019s time"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 16.5 10 10 16.5 3.5 10z"/></svg></button><div class="pop-tag">'+esc(t.icon)+' '+esc(t.name)+' · Saved</div><h3>'+esc(l.name)+'</h3>'+(l.city?'<p class="pop-meta">'+esc([l.city,l.country].filter(Boolean).join(', '))+'</p>':'')+(l.notes?'<p class="pop-notes">'+esc(l.notes)+'</p>':'')+
+    '<div class="pop-acts"><button class="btn small primary" data-pact="lib-day" data-main="1" data-lib="'+l.id+'">+ Add stop</button><button class="btn small" data-pact="lib-open" data-lib="'+l.id+'">Edit</button></div></div>'}
 function renderSavedLayer(){
   const vis=savedVisible(),now=new Set(vis.map(l=>l.id));
   Object.keys(savedMarkers).forEach(id=>{if(!now.has(id)){const m=savedMarkers[id];delete savedMarkers[id];try{m.remove()}catch(e){}}});
@@ -5465,7 +5466,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311524"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311528"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
