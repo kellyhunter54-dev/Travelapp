@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612302317"></script>
+<script src="config.js?v=202612310902"></script>
 <title>Waypoint Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1281,6 +1281,95 @@ gmp-advanced-marker,gmp-advanced-marker:focus,gmp-advanced-marker:focus-visible,
 @keyframes sheetDown{to{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 :root.no-motion *,:root.no-motion *::before,:root.no-motion *::after{transition:none!important;animation:none!important}
+/* ===== New design (Settings > Appearance > New design). Flat panels, neutral greys, hairline dividers, and button groups that sit flush together. Off by default. ===== */
+html.ui-flat{
+  --bg:#EDEEF0; --surface:#FFFFFF; --surface-2:#F5F6F7; --fg:#17181A; --muted:#6C6F76; --line:#E2E3E6;
+  --accent:#169C68; --accent-fg:#FFFFFF; --accent-soft:#E3F4EC; --shadow:0 10px 30px rgba(20,22,26,.12);
+}
+@media (prefers-color-scheme: dark){ html.ui-flat:not([data-theme="light"]){
+  --bg:#121315; --surface:#1B1C1F; --surface-2:#222326; --fg:#ECEDEF; --muted:#8C8F96; --line:#2B2C30;
+  --accent:#4CC38A; --accent-fg:#0B1A12; --accent-soft:rgba(76,195,138,.12); --shadow:0 12px 34px rgba(0,0,0,.5);
+  --land:#1C1D20; --plaza:#26272A; --street:#2C2D31; --grid:rgba(236,237,239,.04) }}
+html.ui-flat[data-theme="dark"]{
+  --bg:#121315; --surface:#1B1C1F; --surface-2:#222326; --fg:#ECEDEF; --muted:#8C8F96; --line:#2B2C30;
+  --accent:#4CC38A; --accent-fg:#0B1A12; --accent-soft:rgba(76,195,138,.12); --shadow:0 12px 34px rgba(0,0,0,.5);
+  --land:#1C1D20; --plaza:#26272A; --street:#2C2D31; --grid:rgba(236,237,239,.04) }
+
+/* panels: one border, no floating shadows */
+html.ui-flat .side,html.ui-flat .rail,html.ui-flat .card,html.ui-flat .dlg-card{border-radius:14px;box-shadow:none}
+html.ui-flat .dlg-card{box-shadow:var(--shadow)}
+html.ui-flat .side-head{padding:16px 18px 12px}
+html.ui-flat .side-cog.side-cog,html.ui-flat .side-share.side-share{background:none;border-radius:9px}
+html.ui-flat .side-cog.side-cog:hover,html.ui-flat .side-share.side-share:hover{background:var(--surface-2)}
+
+/* every group of choices is one flush bar: shared outline, hairline between, no gaps */
+html.ui-flat .seg:not(.basesw),html.ui-flat .tabs,html.ui-flat .settabs,html.ui-flat .srch-tabs{gap:0;padding:0;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:none;overflow:hidden}
+html.ui-flat .seg:not(.basesw) button,html.ui-flat .tabs .tab,html.ui-flat .settab,html.ui-flat .srch-tabs button{border-radius:0;margin:0;box-shadow:none}
+html.ui-flat .seg:not(.basesw) button+button,html.ui-flat .tabs .tab+.tab,html.ui-flat .settab+.settab,html.ui-flat .srch-tabs button+button{box-shadow:inset 1px 0 0 var(--line)}
+html.ui-flat .seg:not(.basesw) button{padding:8px 14px}
+html.ui-flat .seg button[aria-pressed="true"],html.ui-flat .tab[aria-selected="true"],html.ui-flat .settab[aria-selected="true"]{color:var(--fg)}
+html.ui-flat .seg .pill,html.ui-flat .tabs .pill,html.ui-flat .settabs .pill{background:var(--accent-soft);border-radius:0;box-shadow:none;top:0!important;height:100%!important}
+html.ui-flat .srch-tabs button[aria-pressed="true"]{background:var(--accent-soft);box-shadow:none}
+html.ui-flat .tabs{margin:0;border-width:0 0 1px;border-radius:0}
+html.ui-flat .tabs .tab{height:44px}
+html.ui-flat .settabs{border-radius:12px;gap:1px;background:var(--line)}
+html.ui-flat .settab{background:var(--surface)}
+html.ui-flat .settab+.settab{box-shadow:none}
+html.ui-flat .settab[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+html.ui-flat .settabs .pill{display:none}
+html.ui-flat .seg-sep{margin:0;background:var(--line)}
+html.ui-flat .basesw{border-radius:10px;padding:0;gap:0;overflow:hidden;box-shadow:none;border:1px solid var(--line)}
+html.ui-flat .basesw button{border-radius:0}
+html.ui-flat .basesw .pill{border-radius:0;top:0!important;height:100%!important;background:var(--accent-soft)}
+html.ui-flat .basesw button[aria-pressed="true"]{color:var(--fg)}
+
+/* tag filters: one flush strip, a faint tint in the tag's color when on, no colored outlines */
+html.ui-flat .chips{gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow-x:auto;scrollbar-width:none;padding:0;align-self:flex-start;max-width:100%}
+html.ui-flat .chips::-webkit-scrollbar{display:none}
+html.ui-flat .chip{border:0;border-radius:0;background:none;padding:8px 13px 8px 11px;box-shadow:none;font-weight:500;flex:none}
+html.ui-flat .chip+.chip{box-shadow:inset 1px 0 0 var(--line)}
+html.ui-flat .chip[aria-pressed="true"]{background:color-mix(in srgb,var(--tc,var(--accent)) 13%,var(--surface));box-shadow:none}
+html.ui-flat .chip[aria-pressed="true"]+.chip{box-shadow:inset 1px 0 0 var(--line)}
+html.ui-flat .chip[aria-pressed="false"]{opacity:.5;text-decoration:none}
+html.ui-flat .srch-tagf .chip{border:0}
+html.ui-flat .srch-tagf .chip[aria-pressed="true"]{box-shadow:none}
+
+/* buttons: quiet, no glow; the main action is a soft green, not a solid block */
+html.ui-flat .btn{border-radius:10px;box-shadow:none}
+html.ui-flat .btn.primary{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent);box-shadow:none}
+html.ui-flat .btn.primary:hover{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
+html.ui-flat .toggle{border-radius:10px}
+html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
+
+/* rail: flat icons, faint highlight */
+html.ui-flat .rail-ind{border-radius:10px;background:var(--surface-2)}
+html.ui-flat .rail-btn[aria-current="page"]{color:var(--fg)}
+html.ui-flat .rail-btn[aria-current="page"] svg{color:var(--accent)}
+html.ui-flat .rail-logo{border-radius:12px}
+
+/* list items share one outline with hairlines between, like a table */
+html.ui-flat .blist{gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+html.ui-flat .blist>.bk{border:0;border-radius:0;background:none}
+html.ui-flat .blist>.bk+.bk{border-top:1px solid var(--line)}
+html.ui-flat .trip-end{background:none;box-shadow:inset 0 0 0 1px var(--line);padding:0}
+html.ui-flat .trip-end .te-h{padding:10px 12px;margin:0;border-bottom:1px solid var(--line)}
+html.ui-flat .trip-end .bkcard,html.ui-flat .trip-end .te-empty{border-radius:0;box-shadow:none;background:none;padding:11px 12px;border-left:0}
+html.ui-flat .trip-end .bkcard+.bkcard{border-top:1px solid var(--line)}
+html.ui-flat .trip-end .te-list>:last-child{border-radius:0 0 14px 14px}
+html.ui-flat .stat{background:var(--surface);border-radius:0;border-width:0 0 0 1px}
+html.ui-flat .stats{gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+html.ui-flat .stats>.stat:first-child{border-left:0}
+html.ui-flat .srow+.srow{border-top-color:var(--line)}
+
+/* map side: the bars and the map sit in one framed panel */
+@media (min-width:821px){
+  html.ui-flat .mapcol{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  html.ui-flat .mapcol>.bar{padding:10px 12px;border-bottom:1px solid var(--line)}
+  html.ui-flat .mapcol>.bar+.bar{padding-top:8px}
+  html.ui-flat .mapwrap{border:0;border-radius:0}
+}
+html.ui-flat .legend,html.ui-flat .keybtn{border-radius:10px;box-shadow:none}
+html.ui-flat .toast,html.ui-flat .banner{border-radius:10px}
 </style>
 </head>
 <body>
@@ -1880,6 +1969,12 @@ function pill(box,selector,key){
   ind.style.top=to.y+'px';ind.style.height=to.h+'px';ind.style.width=from.w+'px';ind.style.transform='translateX('+from.x+'px)';
   void ind.offsetWidth;ind.style.transition='';
   ui.pills[key]=to;
+  // if the bar changes size later (layout settles, the window resizes), keep the highlight on its item
+  clearTimeout(box.__pt);box.__pt=setTimeout(()=>{const on=box.querySelector(selector);if(!on||!on.offsetWidth||!ind.isConnected)return;const w=on.offsetWidth,x=on.offsetLeft;
+    if(ind.style.width!==w+'px'||ind.style.transform!=='translateX('+x+'px)'){ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=w+'px';ind.style.transform='translateX('+x+'px)';ui.pills[key]={x,w,y:on.offsetTop,h:on.offsetHeight}}},420);
+  if(!box.__ro&&window.ResizeObserver){box.__ro=new ResizeObserver(()=>{const ind=box.querySelector(':scope>.pill'),on=box.querySelector(selector);if(!ind||!on||!on.offsetWidth)return;
+    const w=on.offsetWidth,x=on.offsetLeft;if(ind.style.width===w+'px'&&ind.style.transform==='translateX('+x+'px)')return;
+    ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=w+'px';ind.style.transform='translateX('+x+'px)';void ind.offsetWidth;ind.style.transition='';ui.pills[key]={x,w,y:on.offsetTop,h:on.offsetHeight}});box.__ro.observe(box)}
   if(from===to||reduced||(from.x===to.x&&from.w===to.w))return;
   requestAnimationFrame(()=>{ind.style.width=to.w+'px';ind.style.transform='translateX('+to.x+'px)'});
 }
@@ -4966,6 +5061,7 @@ function pgSettings(){
   const H=h;h='';
   const pane={};const cut=k=>{pane[k]=(pane[k]||'')+h;h=''};
   h+='<section class="card set"><div class="card-h"><h2>Appearance</h2></div>'+
+    row('New design','Try the redesign: flat panels, softer greys and buttons that sit flush together. Turn it off to go back',sw('set-flat',!!SET.flat))+
     row('Theme','',seg('set-theme',SET.theme,[['system','System'],['light','Light'],['dark','Dark']]))+
     row('Motion','Turn off animations if they feel too busy',seg('set-motion',SET.motion,[['system','Full'],['reduce','Reduced']]))+
     row('<span class="thick-name">THICCCBOI</span> font','Use the bold, round THICCCBOI font for titles and headings',sw('set-font',SET.font==='thick'))+
@@ -5008,7 +5104,7 @@ function pgSettings(){
     '</div></section>';
   cut('data');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612302317"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">Waypoint Planner, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612310902"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5402,6 +5498,10 @@ function openTrip(id,view){
 }
 
 /* ---------- settings application ---------- */
+// sliding highlights were measured for the old layout: move them onto their selected item again
+function refreshPills(){document.querySelectorAll('.pill').forEach(ind=>{const box=ind.parentElement,on=box&&box.querySelector(':scope>[aria-selected="true"],:scope>[aria-pressed="true"]');if(!on||!on.offsetWidth)return;
+  ind.style.transition='none';ind.style.top=on.offsetTop+'px';ind.style.height=on.offsetHeight+'px';ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';void ind.offsetWidth;ind.style.transition=''});ui.pills={}}
+function applyFlat(){document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
 function applyFont(){const r=document.documentElement,on=SET.font==='thick';r.classList.toggle('f-thick',on);r.classList.toggle('f-thick-all',on&&!!SET.fontAll)}
 function applyTheme(){
   const r=document.documentElement;
@@ -5479,6 +5579,7 @@ document.addEventListener('click',e=>{
     case 'diag-clear':GLOG=[];try{localStorage.removeItem(GLKEY)}catch(e){}$('f-diag').value=diagReport();gtoast('Route log cleared');break;
     case 'sign-out':signOut();break;
     case 'set-tab':if(ui.setTab!==b.dataset.v){ui.setTab=b.dataset.v;ui.setTabAnim=true;renderPage(false);const pg=$('page');if(pg)pg.scrollTop=0}break;
+    case 'set-flat':SET.flat=!SET.flat;saveSet();applyFlat();renderPage(false);toast(SET.flat?'New design on. Switch it off any time here.':'Back to the original design.');break;
     case 'set-font':SET.font=SET.font==='thick'?'default':'thick';saveSet();applyFont();renderPage(false);break;
     case 'set-fontall':SET.fontAll=!SET.fontAll;saveSet();applyFont();renderPage(false);break;
     case 'set-pinday':pinCfg();SET.pinDay=b.dataset.v;saveSet();applyPins();renderPage(false);break;
@@ -5587,7 +5688,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 // the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
 {let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
-applyTheme();applyMotion();applyFont();applyPins();renderRail();
+applyTheme();applyMotion();applyFont();applyFlat();applyPins();renderRail();
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
 sheetInit();appSetup();
