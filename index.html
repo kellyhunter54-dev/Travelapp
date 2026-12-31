@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311153"></script>
+<script src="config.js?v=202612311155"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1378,6 +1378,16 @@ html.ui-flat .btn:not(.primary){background:none;border-color:transparent;box-sha
 html.ui-flat .btn:not(.primary):hover{background:none;color:var(--fg)}
 html.ui-flat .btn.danger,html.ui-flat .btn.danger:hover{color:var(--danger)}
 html.ui-flat .btn.danger:hover{color:color-mix(in srgb,var(--danger) 80%,var(--fg))}
+/* Planned is blue, Paid is green: just the word, no pill */
+html.ui-flat{--planned:#2563EB}
+@media (prefers-color-scheme: dark){html.ui-flat:not([data-theme="light"]){--planned:#4C9AFF}}
+html.ui-flat[data-theme="dark"]{--planned:#4C9AFF}
+html.ui-flat .status{background:none!important;box-shadow:none!important;padding:3px 4px;font-weight:700}
+html.ui-flat .status.plan{color:var(--planned)}
+html.ui-flat .status.paid{color:var(--accent)}
+html.ui-flat .status:hover{filter:brightness(1.2)}
+html.ui-flat :is(#f-cpaid,#f-xp) button[data-v="0"][aria-pressed="true"]{color:var(--planned);background:color-mix(in srgb,var(--planned) 14%,var(--surface))}
+html.ui-flat :is(#f-cpaid,#f-xp) button[data-v="1"][aria-pressed="true"]{color:var(--accent)}
 html.ui-flat .toggle{border-radius:10px}
 html.ui-flat .inp{border-radius:10px;background:var(--surface-2)}
 
@@ -5262,7 +5272,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311153"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311155"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
