@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311442"></script>
+<script src="config.js?v=202612311453"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -779,6 +779,15 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none!importa
 .day-inner>*,.city-inner>*,.stops>*{min-width:0}
 .day.collapsed .day-body{grid-template-rows:0fr;opacity:0}
 .day.collapsed{gap:0}
+/* tag-fixing list */
+.fixtags{display:grid;gap:8px;max-height:52vh;overflow:auto;margin:4px 0 8px}
+.fixrow{display:grid;grid-template-columns:1fr minmax(150px,44%);gap:10px;align-items:center}
+.fixrow span{display:grid;min-width:0}.fixrow b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fixrow small{color:var(--muted);font-size:12px}
+.tagsug{margin:6px 0 0}
+/* folded days sit close together */
+.day.collapsed:not(.focus),html.ui-flat .side-scroll .day.collapsed:not(.focus){padding-top:3px;padding-bottom:3px}
+.day.collapsed:not(.focus)+.day.collapsed:not(.focus){margin-top:-6px}
+html.ui-flat .side-scroll .day.collapsed:not(.focus)+.day.collapsed:not(.focus){margin-top:-6px}
 .chev svg{transition:transform .3s var(--ease)}
 .day.collapsed .chev svg{transform:rotate(-90deg)}
 .ib.chev{width:24px;height:24px;margin-left:-4px}
@@ -3767,12 +3776,12 @@ function openPlace(p,preset){
   preset=preset||{};
   const isNew=!p;
   ui.dlg='place';
-  ui.form={tagKnown:!!(p||preset.tag||guessTag(preset.name)),id:p?p.id:null,costRef:p?'j:'+p.id:null,tag:p?p.tag:(preset.tag||guessTag(preset.name)||(S.tags[0]||{}).id),main:p?p.main:!!preset.main,lat:p?p.lat:preset.lat,lng:p?p.lng:preset.lng,mode:p&&p.mode&&MODES[p.mode]?p.mode:(preset.mode||null),libRef:p?null:(preset.libRef||null),gid:p?p.gid||null:(preset.gid||null)};
+  ui.form={tagGuess:!p&&!preset.tag&&!!guessTag(preset.name),tagKnown:!!(p||preset.tag||guessTag(preset.name)),id:p?p.id:null,costRef:p?'j:'+p.id:null,tag:p?p.tag:(preset.tag||guessTag(preset.name)||(S.tags[0]||{}).id),main:p?p.main:!!preset.main,lat:p?p.lat:preset.lat,lng:p?p.lng:preset.lng,mode:p&&p.mode&&MODES[p.mode]?p.mode:(preset.mode||null),libRef:p?null:(preset.libRef||null),gid:p?p.gid||null:(preset.gid||null)};
   const day=p?p.day:(preset.day||null);
   ui.form.jr=p&&p.jr?Object.assign({},p.jr):{kind:guessJk(p?p.name:preset.name)};ui.form.jrBase=day?isoOf(dayDate(dayIdx(day))):null;
   openDlg('<h2>'+(isNew?'New place':'Edit place')+'</h2>'+
     '<div class="field"><label for="f-name">Name</label><input class="inp" id="f-name" value="'+esc(p?p.name:(preset.name||''))+'" placeholder="e.g. Miradouro da Graça" autocomplete="off"></div>'+
-    '<div class="field"><span>Tag</span><input class="inp tagfind" id="f-tagq" placeholder="Find a tag" autocomplete="off" aria-label="Find a tag"><div class="pick tagpick" id="f-tags">'+tagOrder(ui.form.tag).map(t=>'<button type="button" class="chip" style="--tc:'+esc(t.color)+'" data-act="pick-tag" data-tag="'+t.id+'" aria-pressed="'+(ui.form.tag===t.id)+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+'<button type="button" class="linkbtn" data-act="new-tag-from-place">+ New tag</button></div></div>'+
+    '<div class="field"><span>Tag</span><input class="inp tagfind" id="f-tagq" placeholder="Find a tag" autocomplete="off" aria-label="Find a tag"><div class="pick tagpick" id="f-tags">'+tagOrder(ui.form.tag).map(t=>'<button type="button" class="chip" style="--tc:'+esc(t.color)+'" data-act="pick-tag" data-tag="'+t.id+'" aria-pressed="'+(ui.form.tag===t.id)+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+'<button type="button" class="linkbtn" data-act="new-tag-from-place">+ New tag</button></div><p class="modehint tagsug" id="f-tagsug"'+(ui.form.tagGuess?'':' hidden')+'>'+(ui.form.tagGuess?tagSugText(ui.form.tag):'')+'</p></div>'+
     '<div class="field"><span>How important</span><div class="kind" id="f-kind">'+
       '<button type="button" data-act="pick-kind" data-kind="main" aria-pressed="'+ui.form.main+'"><i class="k-c"></i><span>Itinerary stop<small>Numbered, on the route</small></span></button>'+
       '<button type="button" data-act="pick-kind" data-kind="extra" aria-pressed="'+!ui.form.main+'"><i class="k-d"></i><span>Extra<small>On the map, off the route</small></span></button></div></div>'+
@@ -3886,7 +3895,27 @@ function jrBits(j,base){const k=JK[j.kind]||JK.flight,lab=key=>(k.f.find(x=>x[0]
   if(j.kind!=='car'&&j.carrier)out.push(j.carrier);
   ['board','t1','t2','seat','bags'].forEach(key=>{const l=lab(key);if(l&&j[key])out.push(l+' '+(/^\d\d:\d\d$/.test(j[key])?clock24(j[key]):j[key]))});
   return out}
-function guessTag(name){const n=normTxt(name);if(!HUB_RX.test(n))return null;
+// guess a tag from the name alone (Gelato Hut -> Treats, Museu do Azulejo -> Museum); null when unsure
+const NAME_TAGS=[[/\b(hotel|hostel|inn|ryokan|guesthouse|guest house|pousada|resort|b&b|motel|suites?)\b/,'hotel'],
+  [/\b(gelat\w*|ice ?cream|helad\w*|bakery|bakeries|pastelaria|pasteis|patisserie|confeitaria|dessert|chocolat\w*|donut|crepe|churro\w*|mochi|panader\w*)\b/,'treats|cafe'],
+  [/\b(cafe|caffe|coffee|espresso|tea ?house|teahouse|kissaten|roaster\w*)\b/,'cafe|treats'],
+  [/\b(bar|pub|tavern|taverna|izakaya|brewery|brewpub|cocktail\w*|club|lounge|wine|vinho|cerveceria|bodega|speakeasy)\b/,'bar|nightlife|food'],
+  [/\b(restaurant\w*|restaurante|ristorante|trattoria|osteria|bistro|brasserie|tasca|tasquinha|cervejaria|marisqueira|churrasqueira|ramen|sushi|udon|soba|tempura|yakitori|tonkatsu|okonomiyaki|pizza\w*|burger\w*|grill|steak\w*|kitchen|diner|eatery|food hall|tapas|taqueria|noodle\w*|dumpling\w*|bbq|kebab)\b/,'restaurant|food'],
+  [/\b(museum|museu|museo|musee|gallery|galeria|galleria|kunsthalle|exhibition)\b/,'museum'],
+  [/\b(miradouro|mirador|viewpoint|lookout|observation|observatory|belvedere|sky ?deck|skytree|tower view)\b/,'viewpoint|scenic spot'],
+  [/\b(castle|castelo|castillo|castello|chateau|fortress|fort|fortaleza|citadel|alcazar|alcazaba)\b/,'castle|historic site'],
+  [/\b(shrine|jinja|taisha|jingu)\b/,'shinto shrine|historic site'],
+  [/\b(temple|templo|dera|ji|pagoda)\b/,'buddhist temple|historic site'],
+  [/\b(cathedral|catedral|church|igreja|iglesia|chiesa|basilica|chapel|capela|se|monastery|mosteiro|monasterio|convent|convento|abbey|mosque)\b/,'church|historic site'],
+  [/\b(palace|palacio|palazzo|palais|ruins|roman|aqueduct|monument|memorial|historic\w*|old town)\b/,'historic site|monument'],
+  [/\b(park|parque|parco|jardim|jardin|garden\w*|gardens|botanic\w*|forest|bamboo|grove)\b/,'park|green space|garden'],
+  [/\b(beach|praia|playa|spiaggia)\b/,'beach'],
+  [/\b(trail|hike|hiking|summit|peak|mount|mt)\b/,'hiking|scenic spot'],
+  [/\b(market|mercado|mercato|marche|shop|shops|store|boutique|livraria|bookshop|bookstore|mall|outlet|arcade|department)\b/,'shop|shopping'],
+  [/\b(zoo)\b/,'zoo'],[/\b(aquarium|oceanario|oceanarium)\b/,'aquarium'],[/\b(theme park|disney\w*|universal studios)\b/,'theme park'],
+  [/\b(cinema|theatre|theater|opera|teatro|concert hall)\b/,'cinema|attraction']];
+function guessTag(name){const n=normTxt(name);if(!n)return null;
+  if(!HUB_RX.test(n)){for(const [rx,want] of NAME_TAGS)if(rx.test(n)){const id=tagByNames(want);if(id)return id}return null}
   return tagByNames(/airport|aeroport|aeropuerto|flughafen/.test(n)?'airport|travel hub':/ferry/.test(n)?'ferry|travel hub':/\bbus\b/.test(n)?'travel hub':/station|estacao|estacion|gare|bahnhof|stazione/.test(n)?'train station|travel hub':'travel hub')}
 const SRCH_TITLE={place:'Add a place',lib:'Save a location',city:'Add a city',stay:'Add a hotel'};
 const SRCH_PH={place:'Search for a place, landmark or address',lib:'Search for a place, landmark or address',city:'Search for a city',stay:'Search for your hotel'};
@@ -4151,6 +4180,36 @@ function autoSave(o,tag,where){
   l={id:uid('l'),name:o.name,lat:+o.lat,lng:+o.lng,tag,notes:o.notes||'',country:c?c.country||'':'',city:c?c.name:''};if(o.gid)l.gid=o.gid;if(S&&S.demo)l.demo=true;
   STORE.library.push(l);return l}
 function cityTag(){let t=TAGS.find(x=>/^(city|cities)$/i.test(normTxt(x.name)));if(!t){t={id:uid('t'),name:'City',icon:'🏙️',color:'#0EA5E9'};TAGS.push(t)}return t.id}
+function tagSugText(id){const t=TAGS.find(x=>x.id===id);return t?'Suggested tag: <b>'+esc(t.icon+' '+t.name)+'</b>, from the name. Tap another one to change it.':''}
+// as you type a place name, pick the tag it most likely is (until you pick one yourself)
+function suggestTag(name){const f=ui.form;if(!f||f.tagPicked||f.id)return;const id=guessTag(name),h=$('f-tagsug');
+  if(id){f.tag=id;f.tagKnown=true;f.tagGuess=true;if(h){h.innerHTML=tagSugText(id);h.hidden=false}}
+  else if(f.tagGuess){f.tagGuess=false;f.tagKnown=false;if(h)h.hidden=true}
+  syncPlaceForm();const b=document.querySelector('#f-tags [data-tag="'+f.tag+'"]');if(b&&id)b.scrollIntoView({block:'nearest',inline:'nearest'})}
+// put every city, hotel and place from all your trips into Saved places (skips ones already there)
+function saveAllToLib(){const keep=S,before=STORE.library.length;
+  try{Object.values(STORE.trips).forEach(T=>{S=T;
+    (T.cities||[]).forEach(c=>{if(!c.ph&&c.lat!=null)autoSave({name:c.name,lat:c.lat,lng:c.lng},cityTag(),c)});
+    (T.stays||[]).forEach(st=>{const d=T.days[st.ci];autoSave(st,ensureHotelTag(),d?T.cities.find(c=>c.id===d.city):null)});
+    (T.places||[]).forEach(p=>{if(p.stayRef)return;const tag=TAGS.some(t=>t.id===p.tag)?p.tag:(guessTag(p.name)||null);const l=autoSave(p,tag,cityOfDay(p.day));if(l&&!p.libRef)p.libRef=l.id})})}
+  finally{S=keep}return STORE.library.length-before}
+// places (saved or on a trip) whose tag is missing or was deleted
+function untaggedList(){const ok=id=>TAGS.some(t=>t.id===id),out=[];
+  STORE.library.forEach(l=>{if(!ok(l.tag))out.push({k:'l:'+l.id,name:l.name,where:[l.city,l.country].filter(Boolean).join(', ')||'Saved places'})});
+  Object.values(STORE.trips).forEach(T=>(T.places||[]).forEach(p=>{if(!ok(p.tag)&&!(p.libRef&&out.some(o=>o.k==='l:'+p.libRef)))out.push({k:'p:'+T.id+':'+p.id,name:p.name,where:T.trip.name})}));
+  return out}
+function openFixTags(){const L=untaggedList();if(!L.length){gtoast('Every place already has a tag');return}
+  ui.dlg='fixtags';ui.form={list:L};
+  const opts=sel=>'<option value="">Pick a tag</option>'+TAGS.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>'<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+esc(t.icon+' '+t.name)+'</option>').join('');
+  const nG=L.filter(o=>guessTag(o.name)).length;
+  openDlg('<h2>Tag '+L.length+' place'+(L.length===1?'':'s')+'</h2><p class="muted">'+(nG?nG+' got a suggested tag from the name. Check them, and pick one for the rest.':'The name doesn\u2019t say what these are, so pick a tag for each.')+'</p>'+
+    '<div class="fixtags">'+L.map((o,i)=>{const g=guessTag(o.name);return '<label class="fixrow"><span><b>'+esc(o.name)+'</b><small>'+esc(o.where)+(g?' \u00b7 suggested':'')+'</small></span><select class="inp" data-fix="'+i+'">'+opts(g)+'</select></label>'}).join('')+'</div>'+
+    '<div class="dlg-acts"><span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="fixtags-save">Save tags</button></div>')}
+function saveFixTags(){const L=ui.form.list||[];let n=0;
+  document.querySelectorAll('[data-fix]').forEach(sel=>{const o=L[+sel.dataset.fix],v=sel.value;if(!o||!v)return;n++;
+    if(o.k[0]==='l'){const l=STORE.library.find(x=>x.id===o.k.slice(2));if(l){l.tag=v;Object.values(STORE.trips).forEach(T=>T.places.forEach(p=>{if(p.libRef===l.id)p.tag=v}))}}
+    else{const [,tid,pid]=o.k.split(':'),T=STORE.trips[tid],p=T&&T.places.find(x=>x.id===pid);if(p){p.tag=v;const l=p.libRef&&STORE.library.find(x=>x.id===p.libRef);if(l&&!TAGS.some(t=>t.id===l.tag))l.tag=v}}});
+  closeDlg();commit();gtoast(n?'Tagged '+n+' place'+(n===1?'':'s'):'Nothing changed')}
 function askLibTag(pid){const p=S.places.find(x=>x.id===pid);if(!p)return;ui.dlg='libtag';ui.form={pid};
   openDlg('<h2>Which tag?</h2><p class="muted">'+esc(p.name)+' is going into Saved places too. Pick the tag it belongs under.</p>'+
     '<div class="pick tagpick">'+tagOrder(p.tag).map(t=>'<button type="button" class="chip" style="--tc:'+esc(t.color)+'" data-act="libtag-pick" data-tag="'+t.id+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+'</div>'+
@@ -4476,7 +4535,7 @@ document.addEventListener('click',e=>{
     case 'edit-tag':openTag(S.tags.find(t=>t.id===b.dataset.tag));break;
     case 'new-tag-from-place':{const back={form:Object.assign({},ui.form),name:$('f-name').value,notes:$('f-notes').value,day:$('f-day').value||null,stay:$('f-stay').value};openTag(null,back);break}
     case 'pick-jkind':pickJkind(b.dataset.jk);break;
-    case 'pick-tag':ui.form.tag=b.dataset.tag;ui.form.tagKnown=true;syncPlaceForm();break;
+    case 'pick-tag':ui.form.tag=b.dataset.tag;ui.form.tagKnown=true;ui.form.tagPicked=true;{const h=$('f-tagsug');if(h)h.hidden=true}syncPlaceForm();break;
     case 'libtag-pick':{const q=S.places.find(x=>x.id===ui.form.pid),t=TAGS.find(x=>x.id===b.dataset.tag);closeDlg();if(!q||!t)break;q.tag=t.id;const l=autoSave(q,t.id,cityOfDay(q.day));if(l)q.libRef=l.id;commit();gtoast('Saved '+q.name+' to Saved places under '+t.name);break}
     case 'pick-kind':ui.form.main=b.dataset.kind==='main';syncPlaceForm();renderModeField();break;
     case 'pick-mode':ui.form.mode=b.dataset.mode;renderModeField();break;
@@ -5010,7 +5069,7 @@ function pgSaved(){
   const L=STORE.library,q=(ui.libQ||'').trim().toLowerCase(),tf=ui.libTags||[];
   const match=l=>{if(tf.length&&!tf.includes(l.tag))return false;if(!q)return true;const t=TAGS.find(x=>x.id===l.tag);return [l.name,l.city,l.country,l.notes,t&&t.name].some(x=>String(x||'').toLowerCase().includes(q))};
   const list=L.filter(match),countries=[...new Set(L.map(l=>l.country||'Somewhere'))];
-  let h=pageHead('Saved places',L.length+' place'+(L.length===1?'':'s')+' in '+countries.length+' countr'+(countries.length===1?'y':'ies')+'. Add any of them to a trip.','<button class="btn" data-act="lib-import">Import</button><button class="btn primary" data-act="lib-add">+ Add place</button>','All trips');
+  let h=pageHead('Saved places',L.length+' place'+(L.length===1?'':'s')+' in '+countries.length+' countr'+(countries.length===1?'y':'ies')+'. Add any of them to a trip.','<button class="btn" data-act="lib-all" title="Add every city, hotel and place from your trips">Save all trip places</button><button class="btn" data-act="lib-fixtags" title="Give a tag to every place that doesn\u2019t have one">Tag untagged</button><button class="btn" data-act="lib-import">Import</button><button class="btn primary" data-act="lib-add">+ Add place</button>','All trips');
   h+='<section class="libbar"><label class="libsearch">'+ico('<circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/>')+'<input class="inp" id="lib-q" placeholder="Search places, cities, notes" value="'+esc(ui.libQ||'')+'" autocomplete="off" aria-label="Search saved places"></label>'+
     '<div class="chips libtags">'+TAGS.filter(t=>L.some(l=>l.tag===t.id)).map(t=>'<button class="chip" style="--tc:'+esc(t.color)+'" data-act="lib-tag" data-tag="'+t.id+'" aria-pressed="'+(!tf.length||tf.includes(t.id))+'">'+esc(t.icon)+' '+esc(t.name)+'</button>').join('')+(tf.length?'<button class="linkbtn" data-act="lib-tag-all">Show all</button>':'')+'</div></section>';
   if(!list.length)return h+'<section class="card"><p class="empty">'+(L.length?'Nothing matches. Try another search or tag.':'Save places you want to remember. Add them here, import a list (a spreadsheet saved as CSV, or a KML file), or pick "Not on a day" when adding a place on the map.')+'</p></section>';
@@ -5386,7 +5445,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311442"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311453"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5916,6 +5975,9 @@ document.addEventListener('click',e=>{
       openTrip(t.id,'overview');gtoast('Everything was erased. Here\u2019s the sample trip.');break}
     case 'test-del':{if(ui.armed!=='test-del'){ui.armed='test-del';renderPage(false);clearTimeout(ui.wipeT);ui.wipeT=setTimeout(()=>{if(ui.armed==='test-del'){ui.armed=null;if(SET.view==='settings')renderPage(false)}},5000);break}
       ui.armed=null;const was=S.id;removeTestData();if(!STORE.trips[was]){S=STORE.trips[STORE.current];save();openTrip(S.id,'settings')}else{save();renderAll();renderPage(false)}gtoast('Sample data removed');break}
+    case 'lib-all':{const n=saveAllToLib();save();renderAll();renderPage(false);const u=untaggedList().length;gtoast(n?'Added '+n+' place'+(n===1?'':'s')+' from your trips to Saved places':'Everything on your trips is already in Saved places');if(u)setTimeout(openFixTags,500);break}
+    case 'lib-fixtags':openFixTags();break;
+    case 'fixtags-save':saveFixTags();break;
     case 'test-add':{addTestData();save();renderAll();renderPage(false);gtoast('Sample trips and saved places are back');break}
     case 'ts-sample':{if(ui.armed!=='ts-sample'){ui.armed='ts-sample';b.classList.add('armed');b.textContent='Click again to replace';break}
       ui.armed=null;const id=ui.form.id,t=normalize(sampleExtras(sample()));t.id=id;STORE.trips[id]=t;closeDlg();
@@ -5960,6 +6022,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='pin-other-c'||t.id==='pin-icon-c'){pinCfg();SET[t.id==='pin-other-c'?'pinOther':'pinIcon']=t.value.toUpperCase();applyPins();return}
   if(t.id==='f-q'&&ui.srch){ui.srch.q=t.value;ui.srch.sel=0;renderSearch();if(ui.srch.tab!=='saved')searchOnline();return}
+  if(t.id==='f-name'&&ui.dlg==='place'){suggestTag(t.value);return}
   if(t.id==='lib-q'){ui.libQ=t.value;clearTimeout(ui.libT);ui.libT=setTimeout(()=>renderPage(false),120);return}
   if(t.id==='f-lct'){const cc=$('f-lco'),g=guessCountry(t.value);if(cc&&g&&(!cc.value||cc.dataset.auto==='1'))cc.value=g}
   if(t.id==='f-lco')t.dataset.auto='';
