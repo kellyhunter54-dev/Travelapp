@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "S&K Travels",
-  "short_name": "S&K Travels",
+  "name": "S&K Adventures",
+  "short_name": "S&K Adventures",
   "description": "Plan trips day by day on a live map, with hotels, bookings, budget and packing in one place.",
   "start_url": "./",
   "scope": "./",
