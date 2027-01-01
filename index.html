@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312112"></script>
+<script src="config.js?v=202612312120"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -435,8 +435,9 @@ path.rt-transit{stroke:var(--transit)}
 .lvat{color:var(--muted);white-space:nowrap;flex:none}
 /* travel rows: leave time on the left, the travel icon right next to the travel time; the name only shows while you're changing it */
 .legrow:has(.lm-i) .legmode{margin-left:auto;margin-right:-4px;padding:2px 4px}
-.legrow:has(.lm-i) .legt{margin-left:0}
-.lm-i{font-size:17px;line-height:1;display:inline-grid;place-items:center}
+/* the icon has a fixed spot: the time gets a set-width box on the right, so icons line up down the day; a longer time just widens its own box */
+.legrow:has(.lm-i) .legt{margin-left:0;min-width:7ch;text-align:right}
+.lm-i{font-size:17px;line-height:1;display:inline-grid;place-items:center;width:20px}
 .lm-l{display:none}
 .legrow[aria-expanded="true"] .lm-l{display:inline}
 .mico{display:inline-grid;place-items:center;width:1.1em;height:1.1em;vertical-align:-.18em}
@@ -5599,7 +5600,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312112"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312120"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
