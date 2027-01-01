@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312109"></script>
+<script src="config.js?v=202612312112"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -441,6 +441,12 @@ path.rt-transit{stroke:var(--transit)}
 .legrow[aria-expanded="true"] .lm-l{display:inline}
 .mico{display:inline-grid;place-items:center;width:1.1em;height:1.1em;vertical-align:-.18em}
 .mico svg{width:1em;height:1em}
+.legmode .mico svg,.legrow:hover .legmode .mico svg{width:1em;height:1em;opacity:1;rotate:none}
+/* your own colour per travel mode (Settings > Appearance > Travel icon colours); without one they stay the text colour */
+.mico[data-m=walk]{color:var(--mc-walk,inherit)}.mico[data-m=bike]{color:var(--mc-bike,inherit)}.mico[data-m=transit]{color:var(--mc-transit,inherit)}.mico[data-m=car]{color:var(--mc-car,inherit)}.mico[data-m=plane]{color:var(--mc-plane,inherit)}
+.mcols{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.mcol{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);cursor:pointer;font-size:17px;color:var(--muted)}
+.mcol input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .lvat b{font-weight:500;font-family:var(--f-mono);font-size:12px;color:color-mix(in srgb,var(--dc) 82%,var(--fg))}
 .stime.fixed::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:2px}
 .jr-add{margin-top:8px}
@@ -2697,7 +2703,10 @@ const lineIcon=i=>LINE_ICONS[String(i||'').replace(/\uFE0F/g,'')];
 LINE_ICONS['🚶']='<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>';
 LINE_ICONS['🚇']='<rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/>';
 // travel icons (walk, bike, transit, car, plane, train, bus, ferry): colourful emoji, or simple line icons when Settings > Maps > Travel icons is Minimal
-function mIco(icon){const ln=SET.travelIcons==='line'&&lineIcon(icon);return ln?'<span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ln+'</svg></span>':icon}
+// which travel mode an icon belongs to, so Minimal icons can use that mode's colour (bookings use their mode's: train, bus and ferry are transit)
+function modeOfIcon(icon){const k=String(icon||'').replace(/\uFE0F/g,'');for(const m of MODE_KEYS)if(MODES[m].icon.replace(/\uFE0F/g,'')===k)return m;for(const j in JK)if(JK[j].icon.replace(/\uFE0F/g,'')===k)return JK[j].mode;return ''}
+function applyModeColors(){const st=document.documentElement.style,c=SET.modeColors||{};MODE_KEYS.forEach(m=>{if(c[m])st.setProperty('--mc-'+m,c[m]);else st.removeProperty('--mc-'+m)})}
+function mIco(icon){const ln=SET.travelIcons==='line'&&lineIcon(icon);return ln?'<span class="mico" data-m="'+modeOfIcon(icon)+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ln+'</svg></span>':icon}
 function emo(icon,px){
   const k=icon+'|'+px;if(emoCache[k]==null){let dx=0,dy=0;
     try{emoCtx=emoCtx||document.createElement('canvas').getContext('2d');emoCtx.font=px+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';emoCtx.textBaseline='alphabetic';
@@ -4693,6 +4702,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.mcol!=null){SET.modeColors=Object.assign({},SET.modeColors||{},{[e.target.dataset.mcol]:e.target.value});saveSet();applyModeColors();renderPage(false);return}
   if(e.target.dataset&&e.target.dataset.dcol!=null){const i=+e.target.dataset.dcol;SET.dayColors=(SET.dayColors||[]).slice();while(SET.dayColors.length<DAY_DEFAULT.length)SET.dayColors.push('');SET.dayColors[i]=e.target.value;saveSet();applyDayColors();renderAll();renderPage(false);return}
   if(e.target.id==='f-accent'){SET.accent=e.target.value;saveSet();applyAccent();renderPage(false);try{renderAll()}catch(err){}return}
   if(e.target.id==='f-tagsort'){SET.tagSort=e.target.value;saveSet();renderPage(false);return}
@@ -4712,6 +4722,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='f-cname'){const cc=$('f-ccountry'),g=guessCountry(e.target.value)||workingCountry();if(cc&&cc.dataset.auto==='1'){cc.value=g;const sh=$('f-ccshow');if(sh)sh.textContent=g||'no country yet'}}
   if(e.target.id==='f-ccountry')e.target.dataset.auto='';
   if(e.target.id==='f-accent'){SET.accent=e.target.value;applyAccent()}
+  if(e.target.dataset&&e.target.dataset.mcol!=null){document.documentElement.style.setProperty('--mc-'+e.target.dataset.mcol,e.target.value)}
   if(e.target.dataset&&e.target.dataset.dcol!=null){const l=e.target.closest('.dcol');if(l)l.style.setProperty('--sc',e.target.value)}
   if(e.target.id==='f-tagq')filterTags();
   if(e.target.classList&&e.target.classList.contains('ap-in'))apShow(e.target.dataset.k);
@@ -5533,6 +5544,9 @@ function pgSettings(){
    h+='<section class="card set"><div class="card-h"><h2>Map pins</h2></div><div class="pin-prev" aria-hidden="true">'+pv+'</div>'+
     row('Icons','Minimal swaps the colorful emoji for simple line icons',seg('set-icons',SET.icons==='line'?'line':'emoji',[['emoji','Colorful'],['line','Minimal']]))+
     row('Travel icons','The walk, bike, transit, car and plane icons between stops. Minimal uses simple line icons',seg('set-ticons',SET.travelIcons==='line'?'line':'emoji',[['emoji','Colorful'],['line','Minimal']]))+
+    (SET.travelIcons==='line'?row('Travel icon colours','Tap an icon to give it its own colour. Without one it matches the text around it',
+      '<div class="mcols">'+MODE_KEYS.map(m=>'<label class="mcol" title="'+MODES[m].label+'">'+mIco(MODES[m].icon)+'<input type="color" data-mcol="'+m+'" value="'+esc((SET.modeColors||{})[m]||'#8C8F96')+'" aria-label="Colour for '+MODES[m].label+'"></label>').join('')+
+      (SET.modeColors&&Object.values(SET.modeColors).some(Boolean)?'<button type="button" class="linkbtn sm" data-act="reset-mcols">Reset</button>':'')+'</div>'):'')+
     row('Day colours','Pick the colour for each day. Day 1 uses the first, Day 2 the second, and so on. After Day 10 they start over',
       '<div class="daycols">'+DAY_COLORS.map((c,i)=>'<label class="dcol" style="--sc:'+c+'" title="Day '+(i+1)+'"><input type="color" data-dcol="'+i+'" value="'+c+'" aria-label="Colour for Day '+(i+1)+'"><b>'+(i+1)+'</b></label>').join('')+
       (SET.dayColors&&SET.dayColors.some(Boolean)?'<button type="button" class="linkbtn sm" data-act="reset-daycols">Reset</button>':'')+'</div>')+
@@ -5585,7 +5599,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312109"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312112"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5848,7 +5862,7 @@ function localItems(){const m={};Object.values(STORE.trips).forEach(t=>{if(/^[A-
 // settings that belong to one device (which page is open, how wide the trip panel is) stay on that device
 const SET_LOCAL=['view','sideW','panelTab'];
 function setForSync(){const o={};Object.keys(SET).sort().forEach(k=>{if(!SET_LOCAL.includes(k)&&SET[k]!==undefined)o[k]=SET[k]});return o}
-function applySettingsNow(){try{applyDayColors();applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applyPins();applyPlain()}catch(e){}}
+function applySettingsNow(){try{applyModeColors();applyDayColors();applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applyPins();applyPlain()}catch(e){}}
 const canSync=()=>!!(AUTH&&AUTH.token&&SHARE_API);
 function syncSoon(ms){if(!canSync())return;SYNC.pend=SYNC.pend||Date.now();clearTimeout(syncState.timer);syncState.timer=setTimeout(()=>syncNow(),ms==null?4000:ms)}
 async function syncApi(path,body){const r=await fetch(SHARE_API.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+AUTH.token},body:JSON.stringify(body)});
@@ -6075,6 +6089,7 @@ document.addEventListener('click',e=>{
       ui.armed=null;const name=STORE.trips[id].trip.name;delete STORE.trips[id];if(id===S.id){openTrip(Object.keys(STORE.trips)[0],'trips')}else{save();renderPage(false)}gtoast('Deleted '+name);break}
     case 'set-theme':SET.theme=b.dataset.v;saveSet();applyTheme();renderPage(false);break;
     case 'tags-dedupe':{const n=mergeDupTags();if(n){commit();renderPage(false)}gtoast(n?'Merged '+n+' duplicate tag'+(n===1?'':'s')+'. Their places kept their tag.':'No duplicate tags. Two tags can\u2019t share a name.');break}
+    case 'reset-mcols':SET.modeColors={};saveSet();applyModeColors();renderPage(false);break;
     case 'set-ticons':SET.travelIcons=b.dataset.v==='line'?'line':'emoji';saveSet();renderAll();renderPage(false);break;
     case 'sams-picks':SET.dayColors=SAMS_PICKS.slice();saveSet();applyDayColors();renderAll();renderPage(false);gtoast('Day colours set to Sam\u2019s picks');break;
     case 'reset-daycols':SET.dayColors=[];saveSet();applyDayColors();renderAll();renderPage(false);break;
@@ -6208,7 +6223,7 @@ $('panel').classList.toggle('hide-travel',!!S.view.hideTravel);
 renderAll();fitVisible();
 // the map can still be sizing itself on the first load, so frame the trip once more unless you've already moved it
 {let moved=false;map.on&&map.on('dragstart',()=>{moved=true});setTimeout(()=>{if(!moved&&!ui.open)fitVisible()},900)}
-applyDayColors();applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
+applyModeColors();applyDayColors();applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applySideW();try{initSideResize()}catch(e){}applyPins();renderRail();try{applyPlain()}catch(e){}
 {const qv=new URLSearchParams(location.search).get('view');setView(VIEWS.some(v=>v.id===qv)?qv:SET.start==='last'?SET.view:SET.start)}
 importPendingShare();
 sheetInit();appSetup();
