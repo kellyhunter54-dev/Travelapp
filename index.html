@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312038"></script>
+<script src="config.js?v=202612312051"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -430,7 +430,12 @@ path.rt-transit{stroke:var(--transit)}
 .stime:has(.sleave){display:grid;justify-items:end;line-height:1.25}
 .stime .sleave{font-size:inherit;font-weight:inherit;color:color-mix(in srgb,currentColor 55%,var(--surface))}
 .stime.fixed:has(.sleave)::before{display:none}
-.lvat{color:var(--muted)}
+.samp{display:inline-flex;align-items:center;gap:10px;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
+.samp-dots{display:inline-flex;gap:4px}.samp-dots i{width:14px;height:14px;border-radius:50%}
+.lvat{color:var(--muted);white-space:nowrap;flex:none}
+/* the way you travel sits centred between the leave time and the travel time */
+.legrow:has(.lvat) .legmode{margin:0 auto}
+.legrow:has(.lvat) .legt{margin-left:0}
 .lvat b{font-weight:500;font-family:var(--f-mono);font-size:12px;color:color-mix(in srgb,var(--dc) 82%,var(--fg))}
 .stime.fixed::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:2px}
 .jr-add{margin-top:8px}
@@ -770,6 +775,8 @@ textarea.inp{min-height:70px;resize:vertical}
 .row-main:hover .nm{color:var(--accent)}
 .nm{transition:color .18s ease}
 .num{transition:scale .3s var(--spring)}
+/* light day colours (like Sam's picks) get dark numbers so they stay readable */
+@supports (color:oklch(from red l c h)){.num{color:oklch(from var(--dc) clamp(0,(0.78 - l)*1000,1) 0 0)}.dcol b{color:oklch(from var(--sc) clamp(0,(0.78 - l)*1000,1) 0 0)}}
 .row.open .num{scale:1.12}
 .row.open{background:color-mix(in srgb,var(--dc) 9%,var(--surface))}
 .row.open:hover{background:color-mix(in srgb,var(--dc) 12%,var(--surface))}
@@ -1660,6 +1667,8 @@ const KEY='waypoint-planner-v1';
 const DAY_DEFAULT=['#2F6FDE','#E8590C','#2B8A3E','#AE3EC9','#0C8599','#C2255C','#5F3DC4','#A07800','#E03131','#5C940D'];
 const DAY_COLORS=DAY_DEFAULT.slice();
 // the colours for Day 1, Day 2 and so on can be changed in Settings > Appearance; after Day 10 they repeat
+// Sam's picks: day 1 to 7 across the top row, then 8 to 10 along the bottom row from right to left
+const SAMS_PICKS=['#9BADFF','#99FFCF','#FF99D8','#99F0FF','#FFEA9A','#E1A8EF','#C0ECAD','#FC65C2','#5AA3FF','#CE6BE9'];
 function applyDayColors(){const c=(typeof SET!=='undefined'&&SET.dayColors)||[];DAY_DEFAULT.forEach((d,i)=>{DAY_COLORS[i]=/^#[0-9a-f]{6}$/i.test(c[i]||'')?c[i]:d})}
 const MODES={
   walk:{label:'Walk',icon:'🚶',kmh:4.8,extra:0,profile:'foot'},
@@ -3668,10 +3677,10 @@ function hotelRow(st,part,i,time){
   return '<li class="hrow'+(part==='e'?' tail':'')+'" data-flip="h'+part+'-'+S.days[i].id+'"'+(part==='e'?' data-hdrag="'+st.id+'" data-part="e" title="Drag into the day to check in earlier, for example right after checking out"':'')+'><span class="hnum" aria-hidden="true">'+SVG.home+'</span><button class="row-main" data-act="edit-stay" data-stay="'+st.id+'"><span class="nm"><span class="hlab">'+lab+'</span> '+esc(st.name)+'</span><span class="stime">'+(time||'')+'</span></button></li>';
 }
 function hlegRow(lg){
-  return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span><span class="legmode">'+leaveAt(hlegLeave(lg))+MODES[lg.mode].icon+' '+MODES[lg.mode].label+'</span><span class="legt">'+dur(lg.min)+kmS(lg.km)+'</span></button></li>';
+  return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span>'+leaveAt(hlegLeave(lg))+'<span class="legmode">'+MODES[lg.mode].icon+' '+MODES[lg.mode].label+'</span><span class="legt">'+dur(lg.min)+kmS(lg.km)+'</span></button></li>';
 }
-// "Leave at 10:32 am – 🚶 Walk": when to set off for the next stop; tap the row to change how you get there
-function leaveAt(m){return m==null||isNaN(m)?'':'<span class="lvat">Leave at <b>'+clock(m)+'</b> \u2013 </span>'}
+// "Leave at 10:32 am    🚶 Walk    11 min": when to set off for the next stop; tap the row to change how you get there
+function leaveAt(m){return m==null||isNaN(m)?'':'<span class="lvat">Leave at <b>'+clock(m)+'</b></span>'}
 function hlegLeave(lg){try{const pl=dayPlan(lg.day);if(!pl.length)return null;return lg.part==='e'?pl[pl.length-1].leave:pl[0].arrive-lg.min}catch(e){return null}}
 function xferRow(x,dir){
   const other=dir==='in'?x.prevDay:x.day,oi=dayIdx(other)+1,place=dir==='in'?x.from:x.to;
@@ -3706,7 +3715,7 @@ function daySection(d,i,part,tr,cty){let h='';const DN=part==='a'&&SET.dayNum===
           const p=x.p,t=tagOf(p),open=ui.open===p.id;
           if(x.leg&&x.leg.travel&&tr&&tr.kind==='s'){if(!part){const pc=S.cities.find(c=>c.id===S.days[i-1].city);h+='<li class="trans-li">'+transitionCard(tr,pc,cty)+'</li>'}}
           else if(x.leg&&x.leg.jr){const jk=JK[x.leg.jr.kind];h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow jr-leg" data-act="edit" data-id="'+x.leg.from.id+'" aria-label="'+esc(jk.label+' details')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+jk.icon+' '+esc(jk.label+(x.leg.jr.num?' '+x.leg.jr.num:''))+'</span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>'}
-          else if(x.leg)h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow" data-act="leg-menu" data-id="'+p.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[x.leg.mode].label+' to '+p.name+'. Change how you get there')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+leaveAt(k>0?plan[k-1].leave:x.arrive-x.leg.min)+MODES[x.leg.mode].icon+' '+MODES[x.leg.mode].label+'</span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>';
+          else if(x.leg)h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow" data-act="leg-menu" data-id="'+p.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[x.leg.mode].label+' to '+p.name+'. Change how you get there')+'"><span class="legline '+x.leg.mode+'"></span>'+leaveAt(k>0?plan[k-1].leave:x.arrive-x.leg.min)+'<span class="legmode">'+MODES[x.leg.mode].icon+' '+MODES[x.leg.mode].label+'</span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>';
           h+='<li class="row'+(open?' open':'')+'" data-flip="r-'+p.id+'" data-drag="'+p.id+'"><span class="num">'+(k+1)+'</span><button class="row-main" data-act="open" data-id="'+p.id+'" aria-expanded="'+open+'"><span class="ico">'+esc(t.icon)+'</span><span class="nm">'+stopName(p,i,k===plan.length-1)+(p.jr?'<small class="jr-sub'+(x.late?' bad':'')+'">'+JK[p.jr.kind].icon+' '+esc([p.jr.num||JK[p.jr.kind].label,p.jr.dep?(p.jr.kind==='car'?'pick-up ':'departs ')+clock24(p.jr.dep):'',p.jr.seat?'seat '+p.jr.seat:''].filter(Boolean).join(' · '))+'</small>':'')+'</span><span class="stime'+(x.fixed?' fixed':'')+'">'+clock(x.arrive)+'</span></button></li>';
           if(open)h+=detailHtml(x,true);
         });
@@ -5503,6 +5512,8 @@ function pgSettings(){
     row('Day colours','Pick the colour for each day. Day 1 uses the first, Day 2 the second, and so on. After Day 10 they start over',
       '<div class="daycols">'+DAY_COLORS.map((c,i)=>'<label class="dcol" style="--sc:'+c+'" title="Day '+(i+1)+'"><input type="color" data-dcol="'+i+'" value="'+c+'" aria-label="Colour for Day '+(i+1)+'"><b>'+(i+1)+'</b></label>').join('')+
       (SET.dayColors&&SET.dayColors.some(Boolean)?'<button type="button" class="linkbtn sm" data-act="reset-daycols">Reset</button>':'')+'</div>')+
+    row('Sam\u2019s picks','Sam\u2019s pastel day colours. Tap to use them; Reset goes back to the originals',
+      '<button type="button" class="samp" data-act="sams-picks" aria-label="Use Sam\u2019s picks for the day colours"><span class="samp-dots">'+SAMS_PICKS.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>Use these</button>')+
     row('Day color on','Put each day\u2019s color on the circle or on the ring around it',seg('set-pinday',pinCfg().day,[['fill','Circle'],['ring','Ring']]))+
     row(pinCfg().day==='ring'?'Inside color':'Ring color','The color that isn\u2019t the day color',swatchRow('set-pinother',pinCfg().other,[['#FFFFFF','White'],['#D1D5DB','Light grey'],['#5B626B','Grey'],['#15181C','Black']],'pin-other-c'))+
     (SET.icons==='line'?row('Icon color','Auto picks white or the day color, whichever is easier to see',swatchRow('set-pinicon',pinCfg().icon,[['#FFFFFF','White'],['#9CA3AF','Grey'],['#15181C','Black']],'pin-icon-c',true)):'')+'</section>'}
@@ -5550,7 +5561,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312038"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312051"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5831,7 +5842,8 @@ function applyItem(it,ctx){
     if(ctx.first){const mine=k==='lib'?STORE.library:TAGS,seen=new Set(v.map(x=>x&&x.id));mine.forEach(x=>{if(x&&!seen.has(x.id))v.push(x)})}
     if(k==='lib')STORE.library=v;else TAGS.splice(0,TAGS.length,...v);ctx.changed=true;return}
   if(k==='set'){let v;try{v=JSON.parse(it.data||'{}')}catch(e){return}if(!v||typeof v!=='object'||Array.isArray(v))return;
-    Object.keys(SET).forEach(x=>{if(!SET_LOCAL.includes(x)&&!(x in v))delete SET[x]});
+    // the first sync on a device keeps settings the account doesn't have yet (so a new phone can't wipe your colours); after that the account's copy wins
+    if(!ctx.first)Object.keys(SET).forEach(x=>{if(!SET_LOCAL.includes(x)&&!(x in v))delete SET[x]});
     Object.keys(v).forEach(x=>{if(!SET_LOCAL.includes(x))SET[x]=v[x]});
     try{SET_SEEN=JSON.stringify(SET);localStorage.setItem(SKEY,SET_SEEN)}catch(e){}ctx.setChanged=true;ctx.changed=true;return}
   if(k.slice(0,2)!=='t:')return;const id=k.slice(2),mine=STORE.trips[id];
@@ -5853,7 +5865,7 @@ async function syncNow(){
       r.items.forEach(it=>{const mine=it.k.slice(0,2)==='t:'&&STORE.trips[it.k.slice(2)];if(mine&&!it.del&&JSON.stringify(tripForSync(mine))!==it.data&&!mine.demo)keepCopy(mine.id);applyItem(it,ctx)});
       // the sample trips on a new device aren't needed once the account has real trips
       if(hasTrips)Object.values(STORE.trips).forEach(t=>{if(t.demo&&!r.items.some(x=>x.k==='t:'+t.id)){delete STORE.trips[t.id];ctx.changed=true;if(S&&S.id===t.id)ctx.lostCurrent=true}});
-      const after=localItems();r.items.forEach(it=>{if(it.k in after)SYNC.h[it.k]=fnv(after[it.k]);else if(it.del)SYNC.h[it.k]='del'});
+      const after=localItems();r.items.forEach(it=>{if(it.k==='set'&&!it.del)SYNC.h.set=fnv(it.data||'');else if(it.k in after)SYNC.h[it.k]=fnv(after[it.k]);else if(it.del)SYNC.h[it.k]='del'});
       SYNC.since=r.since}
     const loc=localItems(),push=[],u=SYNC.pend||Date.now();
     Object.keys(loc).forEach(k=>{const h=SYNC.h[k];if(h==='skip')return;if(h!==fnv(loc[k]))push.push({k,data:loc[k],u})});
@@ -6038,6 +6050,7 @@ document.addEventListener('click',e=>{
     case 'del-trip':{const id=b.dataset.trip;if(ui.armed!=='deltrip-'+id){ui.armed='deltrip-'+id;b.classList.add('armed');b.textContent='Click again';break}
       ui.armed=null;const name=STORE.trips[id].trip.name;delete STORE.trips[id];if(id===S.id){openTrip(Object.keys(STORE.trips)[0],'trips')}else{save();renderPage(false)}gtoast('Deleted '+name);break}
     case 'set-theme':SET.theme=b.dataset.v;saveSet();applyTheme();renderPage(false);break;
+    case 'sams-picks':SET.dayColors=SAMS_PICKS.slice();saveSet();applyDayColors();renderAll();renderPage(false);gtoast('Day colours set to Sam\u2019s picks');break;
     case 'reset-daycols':SET.dayColors=[];saveSet();applyDayColors();renderAll();renderPage(false);break;
     case 'set-accent':SET.accent=b.dataset.v||'';saveSet();applyAccent();renderPage(false);try{renderAll()}catch(e){}break;
     case 'set-showkm':SET.showKm=!SET.showKm;saveSet();renderAll();renderPage(false);break;
