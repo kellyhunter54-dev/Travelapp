@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311943"></script>
+<script src="config.js?v=202612311944"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -2417,10 +2417,12 @@ const GL=GM&&(()=>{
     // plain map: one tile overlay of roads and water over Google's map; markers and routes still draw above it
     setPlain(on){const dark=(()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches})();
       try{const ov=this.g.overlayMapTypes,st=dark?'Dark':'Light';
-        // same style already showing: leave it alone, so nothing flickers
-        if(on){for(let i=0;i<ov.getLength();i++){const m=ov.getAt(i);if(m&&m.wpPlain&&m.st===st)return}}
+        // older builds laid it over Google's map; take any of those off
         for(let i=ov.getLength()-1;i>=0;i--){const m=ov.getAt(i);if(m&&m.wpPlain)ov.removeAt(i)}
-        if(!on)return;const div=this.g.getDiv();div.style.setProperty('--plain-bg',plainBg(st));
+        const cur=this.g.getMapTypeId();
+        if(!on){if(cur==='wpplain')this.g.setMapTypeId(this._prePlain||'roadmap');return}
+        // same style already showing: leave it alone, so nothing flickers
+        if(cur==='wpplain'&&this._plainSt===st)return;const div=this.g.getDiv();div.style.setProperty('--plain-bg',plainBg(st));
         // every tile starts as a solid square of the map's own colour, so moving fast never shows Google's map through the gaps;
         // the roads fill in as they load, and past zoom 16 the closest tile is enlarged instead of leaving a hole
         const T={tileSize:new GM.Size(256,256),maxZoom:22,name:'plain',wpPlain:true,st,
@@ -2430,9 +2432,10 @@ const GL=GM&&(()=>{
             im.style.cssText='position:absolute;max-width:none;width:'+256*k+'px;height:'+256*k+'px;left:'+(-(x%k)*256)+'px;top:'+(-(c.y%k)*256)+'px;visibility:hidden';
             im.onload=()=>{im.style.visibility='';plainSample(im,st,div)};im.src=plainTile(st,zz,Math.floor(c.y/k),Math.floor(x/k));d.appendChild(im);return d},
           releaseTile(){}};
-        ov.push(T)}catch(e){}}
+        // it replaces Google's map instead of covering it, so there's nothing underneath to flash through when you move fast
+        if(cur!=='wpplain')this._prePlain=cur;this._plainSt=st;this.g.mapTypes.set('wpplain',T);if(cur==='wpplain')this.g.setMapTypeId(this._prePlain||'roadmap');this.g.setMapTypeId('wpplain')}catch(e){}}
     restyle(mapId,type){
-      if(mapId===this.mapId){this.g.setMapTypeId(type);return}
+      if(mapId===this.mapId){this.g.setMapTypeId(type);if(SET.plain)this.setPlain(true);return}
       if(typeof gUse==='function'&&!gUse('load')){toast('You\u2019ve reached today\u2019s limit for opening Google maps, so the style can\u2019t change until tomorrow.');return}
       const c=this.getCenter(),z=this.getZoom(),items=[...this.shown];this.closePopup();
       items.forEach(l=>l._hide());this.build(mapId,c,z);this.g.setMapTypeId(type);items.forEach(l=>l._show(this));if(SET.plain)this.setPlain(true);
@@ -5522,7 +5525,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311943"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311944"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
