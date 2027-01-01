@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312132"></script>
+<script src="config.js?v=202612312135"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -435,9 +435,11 @@ path.rt-transit{stroke:var(--transit)}
 .lvat{color:var(--muted);white-space:nowrap;flex:none}
 /* travel rows: leave time on the left, the travel icon right next to the travel time; the name only shows while you're changing it */
 .legrow:has(.lm-i) .legmode{margin-left:auto;margin-right:-4px;padding:2px 4px}
-/* the icon has a fixed spot right against the travel time: the time sits in a box wide enough for the longest one ("12 h 45 min"), so icons line up down the day */
+/* the icon sits right against the travel time, and the time lines up on the right with the stop times above */
 .legrow:has(.lm-i) .legmode{margin-right:-6px}
-.legrow:has(.lm-i) .legt{margin-left:0;min-width:10.5ch;text-align:left}
+.legt.lgt{margin-left:0;display:inline-grid;justify-items:end}
+.legt.lgt>span{grid-area:1/1;white-space:nowrap}
+.legt.lgt>.lg-g{visibility:hidden}
 .lm-i{font-size:17px;line-height:1;display:inline-grid;place-items:center;width:20px}
 .lm-l{display:none}
 .legrow[aria-expanded="true"] .lm-l{display:inline}
@@ -3710,9 +3712,11 @@ function hotelRow(st,part,i,time){
   return '<li class="hrow'+(part==='e'?' tail':'')+'" data-flip="h'+part+'-'+S.days[i].id+'"'+(part==='e'?' data-hdrag="'+st.id+'" data-part="e" title="Drag into the day to check in earlier, for example right after checking out"':'')+'><span class="hnum" aria-hidden="true">'+SVG.home+'</span><button class="row-main" data-act="edit-stay" data-stay="'+st.id+'"><span class="nm"><span class="hlab">'+lab+'</span> '+esc(st.name)+'</span><span class="stime">'+(time||'')+'</span></button></li>';
 }
 function hlegRow(lg){
-  return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span>'+leaveAt(hlegLeave(lg))+'<span class="legmode"><span class="lm-i">'+mIco(MODES[lg.mode].icon)+'</span><span class="lm-l">'+MODES[lg.mode].label+'</span></span><span class="legt">'+dur(lg.min)+kmS(lg.km)+'</span></button></li>';
+  return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span>'+leaveAt(hlegLeave(lg))+'<span class="legmode"><span class="lm-i">'+mIco(MODES[lg.mode].icon)+'</span><span class="lm-l">'+MODES[lg.mode].label+'</span></span>'+legT(lg.min,lg.km)+'</button></li>';
 }
 // "Leave at 10:32 am    🚶 Walk    11 min": when to set off for the next stop; tap the row to change how you get there
+// the travel time ends exactly under the stop times above (the "m" of "pm"); it's as wide as "00 min" at least, so the icons next to it line up
+function legT(min,km){return '<span class="legt lgt"><span class="lg-g" aria-hidden="true">00 min</span><span>'+dur(min)+kmS(km)+'</span></span>'}
 function leaveAt(m){return m==null||isNaN(m)?'':'<span class="lvat">Leave at <span class="lvt">'+clock(m)+'</span></span>'}
 function hlegLeave(lg){try{const pl=dayPlan(lg.day);if(!pl.length)return null;return lg.part==='e'?pl[pl.length-1].leave:pl[0].arrive-lg.min}catch(e){return null}}
 function xferRow(x,dir){
@@ -3748,7 +3752,7 @@ function daySection(d,i,part,tr,cty){let h='';const DN=part==='a'&&SET.dayNum===
           const p=x.p,t=tagOf(p),open=ui.open===p.id;
           if(x.leg&&x.leg.travel&&tr&&tr.kind==='s'){if(!part){const pc=S.cities.find(c=>c.id===S.days[i-1].city);h+='<li class="trans-li">'+transitionCard(tr,pc,cty)+'</li>'}}
           else if(x.leg&&x.leg.jr){const jk=JK[x.leg.jr.kind];h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow jr-leg" data-act="edit" data-id="'+x.leg.from.id+'" aria-label="'+esc(jk.label+' details')+'"><span class="legline '+x.leg.mode+'"></span><span class="legmode">'+mIco(jk.icon)+' '+esc(jk.label+(x.leg.jr.num?' '+x.leg.jr.num:''))+'</span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>'}
-          else if(x.leg)h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow" data-act="leg-menu" data-id="'+p.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[x.leg.mode].label+' to '+p.name+'. Change how you get there')+'"><span class="legline '+x.leg.mode+'"></span>'+leaveAt(k>0?plan[k-1].leave:x.arrive-x.leg.min)+'<span class="legmode"><span class="lm-i">'+mIco(MODES[x.leg.mode].icon)+'</span><span class="lm-l">'+MODES[x.leg.mode].label+'</span></span><span class="legt">'+dur(x.leg.min)+kmS(x.leg.km)+'</span></button></li>';
+          else if(x.leg)h+='<li class="leg" data-flip="l-'+p.id+'"><button class="legrow" data-act="leg-menu" data-id="'+p.id+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[x.leg.mode].label+' to '+p.name+'. Change how you get there')+'"><span class="legline '+x.leg.mode+'"></span>'+leaveAt(k>0?plan[k-1].leave:x.arrive-x.leg.min)+'<span class="legmode"><span class="lm-i">'+mIco(MODES[x.leg.mode].icon)+'</span><span class="lm-l">'+MODES[x.leg.mode].label+'</span></span>'+legT(x.leg.min,x.leg.km)+'</button></li>';
           h+='<li class="row'+(open?' open':'')+'" data-flip="r-'+p.id+'" data-drag="'+p.id+'"><span class="num">'+(k+1)+'</span><button class="row-main" data-act="open" data-id="'+p.id+'" aria-expanded="'+open+'"><span class="ico">'+esc(t.icon)+'</span><span class="nm">'+stopName(p,i,k===plan.length-1)+(p.jr?'<small class="jr-sub'+(x.late?' bad':'')+'">'+mIco(JK[p.jr.kind].icon)+' '+esc([p.jr.num||JK[p.jr.kind].label,p.jr.dep?(p.jr.kind==='car'?'pick-up ':'departs ')+clock24(p.jr.dep):'',p.jr.seat?'seat '+p.jr.seat:''].filter(Boolean).join(' · '))+'</small>':'')+'</span><span class="stime'+(x.fixed?' fixed':'')+'">'+clock(x.arrive)+'</span></button></li>';
           if(open)h+=detailHtml(x,true);
         });
@@ -5601,7 +5605,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312132"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312135"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
