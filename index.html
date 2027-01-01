@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312012"></script>
+<script src="config.js?v=202612312016"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -2181,7 +2181,9 @@ applyDayColors();
 // save on top of what's stored, so a second window of the app (or the installed app next to a browser tab) can't wipe a change made in the other one
 let SET_SEEN=JSON.stringify(SET);
 function saveSet(){try{const now=JSON.parse(localStorage.getItem(SKEY)||'{}'),was=JSON.parse(SET_SEEN);Object.keys(now).forEach(k=>{if(!(k in SET)||JSON.stringify(SET[k])===JSON.stringify(was[k])&&JSON.stringify(now[k])!==JSON.stringify(was[k]))SET[k]=now[k]})}catch(e){}
-  try{SET_SEEN=JSON.stringify(SET);localStorage.setItem(SKEY,SET_SEEN)}catch(e){}}
+  try{SET_SEEN=JSON.stringify(SET);localStorage.setItem(SKEY,SET_SEEN)}catch(e){}
+  // signed in: your settings follow you to your other devices too
+  try{const sj=JSON.stringify(setForSync());if(sj!==saveSet.last){const first=saveSet.last==null;saveSet.last=sj;if(!first)syncSoon()}}catch(e){}}
 // another window changed a setting: pick it up here too
 window.addEventListener('storage',e=>{if(e.key!==SKEY||!e.newValue)return;try{const n=JSON.parse(e.newValue),view=SET.view;Object.assign(SET,n);SET.view=view;SET_SEEN=JSON.stringify(SET);
   applyDayColors();applyTheme();applyAccent();applyFlat();renderAll();if(SET.view!=='plan')renderPage(false)}catch(x){}});
@@ -5539,7 +5541,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312012"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312016"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5798,7 +5800,11 @@ function saveAuth(){try{AUTH?localStorage.setItem(AKEY,JSON.stringify(AUTH)):loc
 function fnv(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+str.length}
 function tripForSync(t){const o=Object.assign({},t);delete o.view;delete o.tags;return o}
 function localItems(){const m={};Object.values(STORE.trips).forEach(t=>{if(/^[A-Za-z0-9_-]{1,70}$/.test(t.id))m['t:'+t.id]=JSON.stringify(tripForSync(t))});
-  m.lib=JSON.stringify(STORE.library||[]);m.tags=JSON.stringify(TAGS||[]);return m}
+  m.lib=JSON.stringify(STORE.library||[]);m.tags=JSON.stringify(TAGS||[]);m.set=JSON.stringify(setForSync());return m}
+// settings that belong to one device (which page is open, how wide the trip panel is) stay on that device
+const SET_LOCAL=['view','sideW','panelTab'];
+function setForSync(){const o={};Object.keys(SET).sort().forEach(k=>{if(!SET_LOCAL.includes(k)&&SET[k]!==undefined)o[k]=SET[k]});return o}
+function applySettingsNow(){try{applyDayColors();applyTheme();applyAccent();applyMotion();applyFont();applyFlat();applyPins();applyPlain()}catch(e){}}
 const canSync=()=>!!(AUTH&&AUTH.token&&SHARE_API);
 function syncSoon(ms){if(!canSync())return;SYNC.pend=SYNC.pend||Date.now();clearTimeout(syncState.timer);syncState.timer=setTimeout(()=>syncNow(),ms==null?4000:ms)}
 async function syncApi(path,body){const r=await fetch(SHARE_API.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+AUTH.token},body:JSON.stringify(body)});
@@ -5815,6 +5821,10 @@ function applyItem(it,ctx){
   if(k==='lib'||k==='tags'){let v;try{v=JSON.parse(it.data||'[]')}catch(e){return}if(!Array.isArray(v))return;
     if(ctx.first){const mine=k==='lib'?STORE.library:TAGS,seen=new Set(v.map(x=>x&&x.id));mine.forEach(x=>{if(x&&!seen.has(x.id))v.push(x)})}
     if(k==='lib')STORE.library=v;else TAGS.splice(0,TAGS.length,...v);ctx.changed=true;return}
+  if(k==='set'){let v;try{v=JSON.parse(it.data||'{}')}catch(e){return}if(!v||typeof v!=='object'||Array.isArray(v))return;
+    Object.keys(SET).forEach(x=>{if(!SET_LOCAL.includes(x)&&!(x in v))delete SET[x]});
+    Object.keys(v).forEach(x=>{if(!SET_LOCAL.includes(x))SET[x]=v[x]});
+    try{SET_SEEN=JSON.stringify(SET);localStorage.setItem(SKEY,SET_SEEN)}catch(e){}ctx.setChanged=true;ctx.changed=true;return}
   if(k.slice(0,2)!=='t:')return;const id=k.slice(2),mine=STORE.trips[id];
   if(it.del){if(mine){delete STORE.trips[id];ctx.changed=true;if(S&&S.id===id)ctx.lostCurrent=true}return}
   let t;try{t=JSON.parse(it.data)}catch(e){return}if(!t||!Array.isArray(t.days))return;
@@ -5852,6 +5862,7 @@ async function syncNow(){
     Object.keys(SYNC.h).forEach(k=>{if(!(k in after)&&SYNC.h[k]!=='skip')SYNC.h[k]='del'});
     (r.skipped||[]).forEach(k=>{delete SYNC.h[k]});
     SYNC.since=r.since;SYNC.at=Date.now();saveSync();
+    if(ctx.setChanged)applySettingsNow();
     if(ctx.changed){
       if(!Object.keys(STORE.trips).length){const t=STORE.noDemo?blankTrip():normalize(sampleExtras(sample()));STORE.trips[t.id]=t}
       if(ctx.lostCurrent||!STORE.trips[S.id]){S=STORE.trips[STORE.current]||Object.values(STORE.trips)[0]}else S=STORE.trips[S.id];
@@ -5888,7 +5899,7 @@ function accountCard(){
   if(on){h+='<div class="acct-who">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="" referrerpolicy="no-referrer">':'<span class="acct-av">'+esc((u.name||u.email||'?').slice(0,1).toUpperCase())+'</span>')+
       '<div><b>'+esc(u.name||'Your account')+'</b><small>'+esc(u.email||'')+'</small></div></div>'+
       '<p class="sync-st" id="sync-st" aria-live="polite">'+syncLine()+'</p>'+
-      '<p class="muted">Your trips, Saved places and tags sync to every device where you sign in with this Google account. Settings like theme and fonts stay per device.</p>'+
+      '<p class="muted">Your trips, Saved places, tags and settings (theme, colours, fonts, pins, the new design and the rest) sync to every device where you sign in with this Google account. Only the page you\u2019re on and the trip panel\u2019s width stay per device.</p>'+
       '<div class="inline"><button class="btn" data-act="sync-now">Sync now</button><button class="btn" data-act="sign-out">Sign out</button></div>'}
   else if(!GCID||!SHARE_API)h+='<p class="muted">Sign-in isn\u2019t set up in this copy of the app.</p>';
   else if(!/\.github\.io$/.test(location.hostname))h+='<p class="muted">Sign in from your installed app or <b>kellyhunter54-dev.github.io/Travelapp</b> to sync your trips. Google sign-in only works there.</p>';
