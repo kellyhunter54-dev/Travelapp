@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312005"></script>
+<script src="config.js?v=202612312012"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1077,6 +1077,9 @@ path.rt-est{opacity:.5}
 .tagcard{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;text-align:left;transition:border-color .18s ease}
 .tagcard:hover{border-color:var(--tc)}
 .tagcard>svg{width:14px;height:14px;color:var(--muted);flex:none}
+/* each tag shows the real map pin, so pin settings (ring, colours, Minimal icons) show up here too */
+.tg-pin{width:34px;height:34px;display:grid;place-items:center;flex:none}
+.tg-pin .pin{position:static;scale:1.2}
 .tg-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 16%,var(--surface));font-size:16px;flex:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 40%,transparent)}
 .tg-t{flex:1;display:grid;min-width:0}
 .tg-t b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5512,7 +5515,7 @@ function pgSettings(){
   const tsort=SET.tagSort||'custom',tagList=TAGS.slice();
   if(tsort==='az')tagList.sort((a,b)=>a.name.localeCompare(b.name));else if(tsort==='count')tagList.sort((a,b)=>tagUse(b.id)-tagUse(a.id)||a.name.localeCompare(b.name));
   h+='<section class="card set"><div class="card-h"><h2>Tags</h2><span class="tag-sort"><label for="f-tagsort">Sort</label><select class="inp" id="f-tagsort"><option value="custom"'+(tsort==='custom'?' selected':'')+'>Your order</option><option value="az"'+(tsort==='az'?' selected':'')+'>A to Z</option><option value="count"'+(tsort==='count'?' selected':'')+'>Most places</option></select></span><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
-    '<div class="tagset">'+tagList.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-ico">'+esc(t.icon)+'</span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
+    '<div class="tagset">'+tagList.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-pin" aria-hidden="true"><span class="pin pin-extra" style="--c:'+esc(t.color)+'">'+emo(t.icon,13)+'</span></span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
   cut('tags');
   h+=accountCard();
   h+='<section class="card set"><div class="card-h"><h2>Backup and restore</h2></div><p class="muted">Everything is saved in this browser only ('+ids.length+' trip'+(ids.length===1?'':'s')+', about '+kb+' KB). Copy a backup to keep it safe or move it to another device, then paste it below on that device.</p>'+
@@ -5536,7 +5539,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312005"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312012"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
