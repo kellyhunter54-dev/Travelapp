@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312120"></script>
+<script src="config.js?v=202612312132"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -435,8 +435,9 @@ path.rt-transit{stroke:var(--transit)}
 .lvat{color:var(--muted);white-space:nowrap;flex:none}
 /* travel rows: leave time on the left, the travel icon right next to the travel time; the name only shows while you're changing it */
 .legrow:has(.lm-i) .legmode{margin-left:auto;margin-right:-4px;padding:2px 4px}
-/* the icon has a fixed spot: the time gets a set-width box on the right, so icons line up down the day; a longer time just widens its own box */
-.legrow:has(.lm-i) .legt{margin-left:0;min-width:7ch;text-align:right}
+/* the icon has a fixed spot right against the travel time: the time sits in a box wide enough for the longest one ("12 h 45 min"), so icons line up down the day */
+.legrow:has(.lm-i) .legmode{margin-right:-6px}
+.legrow:has(.lm-i) .legt{margin-left:0;min-width:10.5ch;text-align:left}
 .lm-i{font-size:17px;line-height:1;display:inline-grid;place-items:center;width:20px}
 .lm-l{display:none}
 .legrow[aria-expanded="true"] .lm-l{display:inline}
@@ -448,7 +449,7 @@ path.rt-transit{stroke:var(--transit)}
 .mcols{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .mcol{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);cursor:pointer;font-size:17px;color:var(--muted)}
 .mcol input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.lvat b{font-weight:500;font-family:var(--f-mono);font-size:12px;color:color-mix(in srgb,var(--dc) 82%,var(--fg))}
+.lvat .lvt{font-weight:500;font-family:var(--f-mono);font-size:12px;color:color-mix(in srgb,var(--dc) 82%,var(--fg))}
 .stime.fixed::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:2px}
 .jr-add{margin-top:8px}
 .jr-card{margin-top:10px;border-radius:12px;background:var(--surface-2);padding:10px 12px;display:grid;gap:8px}
@@ -3712,7 +3713,7 @@ function hlegRow(lg){
   return '<li class="leg hleg'+(lg.part==='e'?' tail':'')+'" data-flip="hl'+lg.part+'-'+lg.day+'"><button class="legrow" data-act="hleg-menu" data-day="'+lg.day+'" data-part="'+lg.part+'" aria-haspopup="menu" aria-expanded="false" aria-label="'+esc(MODES[lg.mode].label+(lg.part==='m'?' from ':' to ')+lg.stay.name+'. Change how you get there')+'"><span class="legline '+lg.mode+'"></span>'+leaveAt(hlegLeave(lg))+'<span class="legmode"><span class="lm-i">'+mIco(MODES[lg.mode].icon)+'</span><span class="lm-l">'+MODES[lg.mode].label+'</span></span><span class="legt">'+dur(lg.min)+kmS(lg.km)+'</span></button></li>';
 }
 // "Leave at 10:32 am    🚶 Walk    11 min": when to set off for the next stop; tap the row to change how you get there
-function leaveAt(m){return m==null||isNaN(m)?'':'<span class="lvat">Leave at <b>'+clock(m)+'</b></span>'}
+function leaveAt(m){return m==null||isNaN(m)?'':'<span class="lvat">Leave at <span class="lvt">'+clock(m)+'</span></span>'}
 function hlegLeave(lg){try{const pl=dayPlan(lg.day);if(!pl.length)return null;return lg.part==='e'?pl[pl.length-1].leave:pl[0].arrive-lg.min}catch(e){return null}}
 function xferRow(x,dir){
   const other=dir==='in'?x.prevDay:x.day,oi=dayIdx(other)+1,place=dir==='in'?x.from:x.to;
@@ -5600,7 +5601,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312120"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312132"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
