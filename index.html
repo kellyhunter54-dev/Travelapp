@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311944"></script>
+<script src="config.js?v=202612312000"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1526,6 +1526,13 @@ html.ui-flat .hop::before{border-top:2px dotted color-mix(in srgb,var(--muted) 4
 html.ui-flat .hop .hop-m{width:34px;height:34px;display:grid;place-items:center;padding:0;border-radius:50%;background:var(--surface-2);font-size:17px}
 html.ui-flat .hop .hop-t{background:var(--surface);border-radius:8px;padding:1px 6px}
 html.ui-flat .pg>.nudge.nudge.nudge{border-radius:18px!important}
+/* map city bar: plain words, the picked one in the highlight colour with a thin sliding line under it */
+html.ui-flat #dayseg.seg{background:var(--surface);border:0!important;border-bottom:1px solid var(--line)!important;overflow:hidden}
+html.ui-flat #dayseg .seg-sep{display:none}
+html.ui-flat #dayseg button{background:none!important;box-shadow:none!important;color:var(--muted)}
+html.ui-flat #dayseg button:hover{color:var(--fg)}
+html.ui-flat #dayseg button[aria-pressed="true"]{color:var(--accent)}
+html.ui-flat #dayseg .pill{display:block;background:var(--accent)!important;top:auto!important;bottom:0!important;height:2px!important;border-radius:0!important}
 html.ui-flat .bico.bico.bico,html.ui-flat .tg-ico.tg-ico.tg-ico{border-radius:50%!important}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
@@ -5525,7 +5532,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311944"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312000"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
