@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312106"></script>
+<script src="config.js?v=202612312109"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1870,6 +1870,18 @@ function migrateLoose(t){
   });
   t.places=sched;
 }
+// tags with the same name (Park and park, or Cafe and Café) are merged into one: places keep their tag, under the one that's used most
+const tagKey=n=>normTxt(n).replace(/[^a-z0-9]/g,'');
+function mergeDupTags(){if(!Array.isArray(TAGS)||!STORE)return 0;
+  const use={};Object.values(STORE.trips||{}).forEach(T=>(T.places||[]).forEach(p=>{use[p.tag]=(use[p.tag]||0)+1}));(STORE.library||[]).forEach(l=>{use[l.tag]=(use[l.tag]||0)+1});
+  const groups={};TAGS.forEach(t=>{if(!t)return;const k=tagKey(t.name);if(!k)return;(groups[k]=groups[k]||[]).push(t)});
+  const map={};Object.values(groups).forEach(g=>{if(g.length<2)return;const keep=g.slice().sort((a,b)=>(use[b.id]||0)-(use[a.id]||0))[0];g.forEach(t=>{if(t!==keep)map[t.id]=keep.id})});
+  const gone=Object.keys(map);if(!gone.length)return 0;
+  Object.values(STORE.trips||{}).forEach(T=>{(T.places||[]).forEach(p=>{if(map[p.tag])p.tag=map[p.tag]});
+    if(T.view&&Array.isArray(T.view.hidden))T.view.hidden=[...new Set(T.view.hidden.map(id=>map[id]||id))]});
+  (STORE.library||[]).forEach(l=>{if(map[l.tag])l.tag=map[l.tag]});
+  for(let i=TAGS.length-1;i>=0;i--)if(TAGS[i]&&map[TAGS[i].id])TAGS.splice(i,1);
+  return gone.length}
 function initStore(){
   if(!Array.isArray(STORE.tags))STORE.tags=[];
   TAGS=STORE.tags;
@@ -1915,7 +1927,7 @@ function addTestData(){
   if(!Object.values(STORE.trips).some(t=>t.demo&&t.id!=='trip-demo-japan')){const t=normalize(sampleExtras(sample()));STORE.trips[t.id]=t;out.push(t.id)}
   if(!STORE.trips['trip-demo-japan']){try{const t=normalize(demoJapan());STORE.trips[t.id]=t}catch(e){}}
   sample().tags.forEach(x=>{if(!TAGS.some(y=>y.id===x.id))TAGS.push(x)});
-  sampleLibrary().forEach(l=>{if(!STORE.library.some(x=>x.id===l.id))STORE.library.push(l)})}
+  sampleLibrary().forEach(l=>{if(!STORE.library.some(x=>x.id===l.id))STORE.library.push(l)});mergeDupTags()}
 function sampleExtras(t){
   t.demo=true;
   t.budget=5000;
@@ -2215,7 +2227,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.is
 let STORE=null;try{STORE=JSON.parse(localStorage.getItem(TKEY))}catch(e){}
 if(STORE&&STORE.trips&&STORE.noDemo&&!Object.keys(STORE.trips).length){initStore();const t=blankTrip();STORE.trips[t.id]=t;STORE.current=t.id}
 if(!STORE||!STORE.trips||!Object.keys(STORE.trips).length){const t=load()||sampleExtras(sample());normalize(t);STORE={current:t.id,trips:{[t.id]:t}}}
-initStore();
+initStore();mergeDupTags();
 // one time: add the 20-day Japan demo next to your trips (delete it any time, it won't come back)
 if(!STORE.demoJp){STORE.demoJp=1;try{if(!STORE.trips['trip-demo-japan']){const t=normalize(demoJapan());STORE.trips[t.id]=t}}catch(e){}try{localStorage.setItem(TKEY,JSON.stringify(STORE))}catch(e){}}
 let S=STORE.trips[STORE.current]||STORE.trips[Object.keys(STORE.trips)[0]];
@@ -4429,6 +4441,7 @@ function addCustomColor(c){c=String(c||'').toUpperCase();if(!/^#[0-9A-F]{6}$/.te
 function saveTag(){
   const f=ui.form,name=$('f-tname').value.trim();
   if(!name){$('f-err').textContent='Give the tag a name.';$('f-err').hidden=false;return}
+  {const same=TAGS.find(x=>x.id!==f.id&&tagKey(x.name)===tagKey(name));if(same){$('f-err').textContent='You already have a tag called '+same.name+'. Pick a different name, or use that one.';$('f-err').hidden=false;return}}
   let t=S.tags.find(x=>x.id===f.id);
   if(!t){t={id:uid('t')};S.tags.push(t)}
   Object.assign(t,{name,icon:f.icon||'📍',color:f.color});
@@ -5547,7 +5560,7 @@ function pgSettings(){
   const tagUse=id=>Object.values(STORE.trips).reduce((n,T)=>n+T.places.filter(p=>p.tag===id).length,0)+STORE.library.filter(l=>l.tag===id).length;
   const tsort=SET.tagSort||'custom',tagList=TAGS.slice();
   if(tsort==='az')tagList.sort((a,b)=>a.name.localeCompare(b.name));else if(tsort==='count')tagList.sort((a,b)=>tagUse(b.id)-tagUse(a.id)||a.name.localeCompare(b.name));
-  h+='<section class="card set"><div class="card-h"><h2>Tags</h2><span class="tag-sort"><label for="f-tagsort">Sort</label><select class="inp" id="f-tagsort"><option value="custom"'+(tsort==='custom'?' selected':'')+'>Your order</option><option value="az"'+(tsort==='az'?' selected':'')+'>A to Z</option><option value="count"'+(tsort==='count'?' selected':'')+'>Most places</option></select></span><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
+  h+='<section class="card set"><div class="card-h"><h2>Tags</h2><span class="tag-sort"><label for="f-tagsort">Sort</label><select class="inp" id="f-tagsort"><option value="custom"'+(tsort==='custom'?' selected':'')+'>Your order</option><option value="az"'+(tsort==='az'?' selected':'')+'>A to Z</option><option value="count"'+(tsort==='count'?' selected':'')+'>Most places</option></select></span><button class="btn small" data-act="tags-dedupe" title="Merge tags that have the same name">Remove duplicates</button><button class="btn small" data-act="new-tag">+ New tag</button></div><p class="muted">Tags give places their map icon and color. They\u2019re shared by all your trips and Saved places.</p>'+
     '<div class="tagset">'+tagList.map(t=>{const n=tagUse(t.id);return '<button class="tagcard" data-act="edit-tag" data-tag="'+t.id+'" style="--tc:'+esc(t.color)+'"><span class="tg-pin" aria-hidden="true"><span class="pin pin-extra" style="--c:'+esc(t.color)+'">'+emo(t.icon,13)+'</span></span><span class="tg-t"><b>'+esc(t.name)+'</b><small>'+n+' place'+(n===1?'':'s')+'</small></span>'+SVG.edit+'</button>'}).join('')+'</div></section>';
   cut('tags');
   h+=accountCard();
@@ -5572,7 +5585,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312106"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312109"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -5851,7 +5864,7 @@ function applyItem(it,ctx){
   const k=it.k;
   if(k==='lib'||k==='tags'){let v;try{v=JSON.parse(it.data||'[]')}catch(e){return}if(!Array.isArray(v))return;
     if(ctx.first){const mine=k==='lib'?STORE.library:TAGS,seen=new Set(v.map(x=>x&&x.id));mine.forEach(x=>{if(x&&!seen.has(x.id))v.push(x)})}
-    if(k==='lib')STORE.library=v;else TAGS.splice(0,TAGS.length,...v);ctx.changed=true;return}
+    if(k==='lib')STORE.library=v;else TAGS.splice(0,TAGS.length,...v);mergeDupTags();ctx.changed=true;return}
   if(k==='set'){let v;try{v=JSON.parse(it.data||'{}')}catch(e){return}if(!v||typeof v!=='object'||Array.isArray(v))return;
     // the first sync on a device keeps settings the account doesn't have yet (so a new phone can't wipe your colours); after that the account's copy wins
     if(!ctx.first)Object.keys(SET).forEach(x=>{if(!SET_LOCAL.includes(x)&&!(x in v))delete SET[x]});
@@ -6061,6 +6074,7 @@ document.addEventListener('click',e=>{
     case 'del-trip':{const id=b.dataset.trip;if(ui.armed!=='deltrip-'+id){ui.armed='deltrip-'+id;b.classList.add('armed');b.textContent='Click again';break}
       ui.armed=null;const name=STORE.trips[id].trip.name;delete STORE.trips[id];if(id===S.id){openTrip(Object.keys(STORE.trips)[0],'trips')}else{save();renderPage(false)}gtoast('Deleted '+name);break}
     case 'set-theme':SET.theme=b.dataset.v;saveSet();applyTheme();renderPage(false);break;
+    case 'tags-dedupe':{const n=mergeDupTags();if(n){commit();renderPage(false)}gtoast(n?'Merged '+n+' duplicate tag'+(n===1?'':'s')+'. Their places kept their tag.':'No duplicate tags. Two tags can\u2019t share a name.');break}
     case 'set-ticons':SET.travelIcons=b.dataset.v==='line'?'line':'emoji';saveSet();renderAll();renderPage(false);break;
     case 'sams-picks':SET.dayColors=SAMS_PICKS.slice();saveSet();applyDayColors();renderAll();renderPage(false);gtoast('Day colours set to Sam\u2019s picks');break;
     case 'reset-daycols':SET.dayColors=[];saveSet();applyDayColors();renderAll();renderPage(false);break;
@@ -6127,7 +6141,7 @@ document.addEventListener('click',e=>{
     case 'export-trip':{const T=STORE.trips[b.dataset.trip]||S;if(T===S)save();copyText(JSON.stringify(T),'Trip data copied');break}
     case 'import-trip':{const er=$('imp-err');try{
         const d=JSON.parse($('imp-txt').value);let list=[];
-        if(d&&Array.isArray(d.tags))d.tags.forEach(x=>{if(x&&!TAGS.some(y=>y.id===x.id))TAGS.push(x)});
+        if(d&&Array.isArray(d.tags))d.tags.forEach(x=>{if(x&&!TAGS.some(y=>y.id===x.id))TAGS.push(x)});mergeDupTags();
         if(d&&Array.isArray(d.library))d.library.forEach(l=>{if(l&&l.name&&!STORE.library.some(y=>y.id===l.id))STORE.library.push(l)});
         if(d&&d.trips&&typeof d.trips==='object')list=Object.values(d.trips);else list=[d];
         list=list.filter(t=>t&&Array.isArray(t.days)&&Array.isArray(t.places)&&t.trip);if(!list.length)throw 0;
