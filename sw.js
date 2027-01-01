@@ -1,5 +1,5 @@
 /* S&K Adventures service worker: makes the app open offline and keeps it up to date. */
-const VERSION = '20261231-1551';
+const VERSION = '20261231-1938';
 const RUNTIME = 'waypoint-runtime';
 const TILES = 'waypoint-tiles';
 const MAX_TILES = 1500;

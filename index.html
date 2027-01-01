@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612311551"></script>
+<script src="config.js?v=202612311938"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -1509,6 +1509,21 @@ html.ui-flat .row.row.row{border-radius:999px!important}
 html.ui-flat .side-scroll li.row{margin-left:-8px;margin-right:-8px;padding-left:12px;padding-right:14px}
 /* the day's folding box clips its edges, so give the bubbles room inside it */
 html.ui-flat .side-scroll .day-inner{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+/* Getting there / Getting home: no lines above, below or under the heading */
+html.ui-flat .trip-end.trip-end{box-shadow:none!important}
+html.ui-flat .trip-end .te-h{border-bottom:0}
+/* dashboard: soft tiles instead of boxes and lines */
+html.ui-flat .pg .stats.stats{gap:12px;border:0;overflow:visible;padding:0}
+html.ui-flat .pg .stats>.stat.stat.stat{background:var(--surface-2);border:0!important;border-radius:18px!important;padding:16px 18px}
+html.ui-flat .pg .stat .stat-v{margin-top:2px}
+html.ui-flat .route-strip{gap:0;padding:2px 0 4px}
+html.ui-flat .rcity.rcity.rcity{background:var(--surface-2);border:0;border-radius:18px!important;padding:14px 16px;transition:box-shadow .2s ease,background-color .2s ease}
+html.ui-flat .rcity.rcity:hover{translate:none;background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+html.ui-flat .hop{min-width:84px;padding:0 6px;gap:4px}
+html.ui-flat .hop::before{border-top:2px dotted color-mix(in srgb,var(--muted) 45%,transparent)}
+html.ui-flat .hop .hop-m{width:34px;height:34px;display:grid;place-items:center;padding:0;border-radius:50%;background:var(--surface-2);font-size:17px}
+html.ui-flat .hop .hop-t{background:var(--surface);border-radius:8px;padding:1px 6px}
+html.ui-flat .pg>.nudge.nudge.nudge{border-radius:18px!important}
 html.ui-flat .bico.bico.bico,html.ui-flat .tg-ico.tg-ico.tg-ico{border-radius:50%!important}
 /* days run edge to edge like the Getting there box: same space on both sides, a line above and below when picked */
 html.ui-flat .side-scroll{scrollbar-gutter:stable both-edges}
@@ -5193,7 +5208,7 @@ function pgOverview(){
   const modes=Object.keys(ts.byMode).sort((a,b)=>ts.byMode[b]-ts.byMode[a]).slice(0,2).map(m=>MODES[m].icon+' '+fmtKm(ts.byMode[m])).join(' · ');
   h+='<section class="stats">'+
     stat('Days',n,S.cities.length+' cit'+(S.cities.length===1?'y':'ies'))+
-    stat('Stops',stops,extrasN+' extra'+(extrasN===1?'':'s')+' if there\u2019s time')+
+    stat('Stops',stops,'+ '+extrasN+' if there\u2019s time')+
     stat('Distance',ts.km<.1?fmtKm(0):fmtKm(ts.km),modes||'No travel yet')+
     stat('Getting around',dur(Math.round(ts.min)),'about '+dur(Math.round(ts.min/Math.max(1,n)))+' a day')+
     '</section>';
@@ -5483,7 +5498,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311551"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612311938"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
