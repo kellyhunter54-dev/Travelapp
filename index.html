@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202701012051"></script>
+<script src="config.js?v=202701012127"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -565,7 +565,7 @@ html.ui-flat.x-dotarrow .day-h .dot::before{content:"";position:absolute;inset:0
 html.ui-flat.x-dotarrow .day.collapsed .day-h .dot::before{rotate:-90deg}
 html.ui-flat.x-datecol .day-h .day-t{display:inline-block;min-width:var(--lab-dayw,3.2em)}
 html.ui-flat.x-datecol .day-h{column-gap:7px}
-html.ui-flat.x-datesplit .day-h .dd-w{display:inline-block;min-width:var(--lab-wdw,2.2em);margin-right:-.15em}
+html.ui-flat.x-datesplit .day-h .dd-w{display:inline-block;min-width:var(--lab-wdw,2.2em)}
 html.ui-flat.x-datesplit .day-h .dd-m{display:inline-block;min-width:var(--lab-mdw,3.6em);font-variant-numeric:tabular-nums}
 @media (max-width:820px){.day-h{flex-wrap:wrap;row-gap:3px}.day-split{order:9;flex-basis:100%;max-width:max-content;margin-left:22px}}
 .day.part-b .day-sum{color:var(--muted)}
@@ -3830,7 +3830,7 @@ function renderBar(){
     return '<button class="chip" style="--tc:'+esc(t.color)+'" data-act="toggle-tag" data-tag="'+t.id+'" aria-pressed="'+!v.hidden.includes(t.id)+'">'+esc(t.icon)+' '+esc(t.name)+' <span class="c">'+c+'</span></button>'}).join('')+
     (v.hidden.length?'<button class="linkbtn" data-act="show-all-tags">Show all tags</button>':'');
 }
-function renderAll(){renderHead();renderPanel();renderBar();renderMap();{const x=SET.x||{};if((x.dateCol||x.dateSplit)&&S&&S.days&&S.days.length!==labMeasure.n){labMeasure.n=S.days.length;labMeasure()}}}
+function renderAll(){renderHead();renderPanel();renderBar();renderMap();{const x=SET.x||{};if((x.dateCol||x.dateSplit)&&S&&S.days&&S.days.length!==labMeasure.n){labMeasure.n=S.days.length;requestAnimationFrame(labMeasure)}}}
 function commit(){if(qm&&qm.el)closeQuick(true);save();renderAll();if(SET.view!=='plan')renderPage(false)}
 
 /* ---------- Dialogs ---------- */
@@ -5093,6 +5093,7 @@ function placeMainOnly(){const t=$('mainonly'),chips=$('chips');if(!t||!chips)re
 function setView(v){
   if(!VIEWS.some(x=>x.id===v))v='plan';
   const was=SET.view;SET.view=v;saveSet();
+  {const x=SET.x||{};if(v==='plan'&&(x.dateCol||x.dateSplit))setTimeout(labMeasure,60)}
   closeQuick&&qm.el&&closeQuick(true);if(ui.placing)setPlacing(false);
   const page=v!=='plan';
   $('app').classList.toggle('is-page',page);$('page').hidden=!page;
@@ -5628,7 +5629,7 @@ function pgSettings(){
     lab('dateSplit','Line up the weekdays and dates','\u201cTue,\u201d and \u201cNov 16\u201d each get their own even column, so every part of the date lines up down the list')+'</section>'}
   cut('lab');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202701012051"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202701012127"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
@@ -6046,12 +6047,16 @@ function guideCard(){return '<section class="card set guide"><div class="card-h"
 function applyLab(){const r=document.documentElement,x=SET.x||{};r.classList.toggle('x-dotfold',!!x.dotFold);r.classList.toggle('x-dotarrow',!!x.dotArrow);r.classList.toggle('x-datecol',!!x.dateCol);r.classList.toggle('x-datesplit',!!x.dateSplit);
   if(x.dateCol||x.dateSplit){labMeasure();try{document.fonts.ready.then(labMeasure)}catch(e){}}}
 // measure the widest day label in this trip ("Day 9", or "Day 18" on a longer one), weekday ("Wed,") and date ("Nov 28") in the fonts in use, so the columns are exactly as wide as they need to be
-function labMeasure(){try{const host=document.querySelector('.side-scroll')||document.body,t=document.createElement('div');t.className='day-head';t.style.cssText='position:absolute;visibility:hidden;left:-9999px;top:0';
+function labMeasure(){try{const sc=document.querySelector('.side-scroll'),vis=!!(sc&&sc.offsetParent),host=vis?(sc.querySelector('.day')||sc):document.body,t=document.createElement('div');t.className='day-head';t.style.cssText='position:absolute;visibility:hidden;left:-9999px;top:0';
   const wd=[...Array(7)].map((_,k)=>fmt(new Date(2024,0,k+1),{weekday:'short'})+','),md=[...Array(12)].map((_,k)=>fmt(new Date(2024,k,28),{month:'short',day:'numeric'}));
   const nd=Math.max(1,(typeof S!=='undefined'&&S&&S.days?S.days.length:9));
-  t.innerHTML='<button class="day-h">'+[...Array(nd)].map((_,k)=>'<span class="day-t" style="display:inline-block">Day '+(k+1)+'</span>').join('')+'<span class="day-d">'+wd.map(w=>'<span class="w" style="display:inline-block">'+w+'</span>').join('')+md.map(m=>'<span class="m" style="display:inline-block;font-variant-numeric:tabular-nums">'+m+'</span>').join('')+'</span></button>';host.appendChild(t);
+  t.innerHTML='<button class="day-h">'+[...Array(nd)].map((_,k)=>'<span class="day-t" style="display:inline-block;min-width:0">Day '+(k+1)+'</span>').join('')+'<span class="day-d">'+wd.map(w=>'<span class="w" style="display:inline-block;min-width:0">'+w+'</span>').join('')+md.map(m=>'<span class="m" style="display:inline-block;font-variant-numeric:tabular-nums">'+m+'</span>').join('')+'</span></button>';host.appendChild(t);
   const mx=q=>Math.max(...[...t.querySelectorAll(q)].map(e=>e.getBoundingClientRect().width));const st=document.documentElement.style;
-  st.setProperty('--lab-dayw',Math.ceil(mx('.day-t'))+'px');st.setProperty('--lab-wdw',Math.ceil(mx('.w'))+'px');st.setProperty('--lab-mdw',Math.ceil(mx('.m'))+'px');t.remove()}catch(e){}}
+  const dw=mx('.day-t'),ww=mx('.w'),mw=mx('.m');t.remove();
+  // measured while hidden (say from the Settings page) everything comes out 0: keep the old widths and try again later
+  if(!(dw>0&&ww>0&&mw>0)){labMeasure.n=null;return}
+  if(!vis)labMeasure.n=null; // measure again, exactly, once the trip panel is showing
+  st.setProperty('--lab-dayw',Math.ceil(dw)+'px');st.setProperty('--lab-wdw',Math.ceil(ww)+'px');st.setProperty('--lab-mdw',Math.ceil(mw)+'px')}catch(e){}}
 function applyFlat(){applyLab();document.documentElement.classList.toggle('ui-flat',!!SET.flat);requestAnimationFrame(refreshPills);setTimeout(refreshPills,350);try{setTimeout(()=>{window.dispatchEvent(new Event('resize'))},60)}catch(e){}}
 function applyFont(){const r=document.documentElement,on=SET.font==='thick';r.classList.toggle('f-thick',on);r.classList.toggle('f-thick-all',on&&!!SET.fontAll)}
 // the app's highlight colour (green by default) can be any colour the user picks
