@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="config.js?v=202612312135"></script>
+<script src="config.js?v=202701012016"></script>
 <title>S&amp;K Adventures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -426,6 +426,8 @@ path.rt-transit{stroke:var(--transit)}
 .dt-fixed{margin:8px 0 0;font-size:12.5px}
 .dt-fixed .bad{color:#DC2626}
 .stime.fixed{font-weight:700}
+/* day summary: "Starts 8:30 am   Ends 4:35 pm"; the start is coloured because you can tap it to change it */
+.day-sum .ds-end{margin-left:6px}
 /* when to head to the next stop, under the arrival time */
 .stime:has(.sleave){display:grid;justify-items:end;line-height:1.25}
 .stime .sleave{font-size:inherit;font-weight:inherit;color:color-mix(in srgb,currentColor 55%,var(--surface))}
@@ -3737,9 +3739,9 @@ function daySection(d,i,part,tr,cty){let h='';const DN=part==='a'&&SET.dayNum===
       if(part==='b'){
         // no stops yet in the new city: the arrival is when the trip between the cities gets there
         const j=d.cjr,base=isoOf(dayDate(i)),trip=j&&j.arr?jrArrMin(j,base):tr&&tr.leave!=null?tr.leave+(tr.lg?tr.lg.min:0):toMin(d.start);
-        const ar=sx<plan.length?plan[sx].arrive:plan.end!=null?plan.end:trip;h+='<div class="day-sum"><span>Arrive about '+clock(ar)+'</span>'+(plan.length?'<span>· ends about '+clock(plan.end)+'</span>':'')+'</div>'}
-      else h+='<div class="day-sum" data-flip="ds-'+d.id+(part?'a':'')+'"><span>Starts</span><button type="button" class="tpick" data-act="day-start" data-day="'+d.id+'" title="Change start time" aria-label="Day '+DN+' starts at '+clock(toMin(d.start))+'. Change"><span>'+clock(toMin(d.start))+'</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
-        (plan.length?'<span>· ends about '+clock(plan.end)+'</span>'+(travel?'<span>· '+dur(travel)+' getting around</span>':''):'')+'</div>';
+        const ar=sx<plan.length?plan[sx].arrive:plan.end!=null?plan.end:trip;h+='<div class="day-sum"><span>Arrive about '+clock(ar)+'</span>'+(plan.length?'<span class="ds-end">Ends '+clock(plan.end)+'</span>':'')+'</div>'}
+      else h+='<div class="day-sum" data-flip="ds-'+d.id+(part?'a':'')+'"><span>Starts</span><button type="button" class="tpick" data-act="day-start" data-day="'+d.id+'" title="Change start time" aria-label="Day '+DN+' starts at '+clock(toMin(d.start))+'. Change"><span>'+clock(toMin(d.start))+'</span></button>'+
+        (plan.length?'<span class="ds-end">Ends '+clock(plan.end)+'</span>':'')+'</div>';
       {const mv=part==='a'?[]:bkSorted(S.bookings.filter(b=>bkSlot(b)===d.id));if(mv.length)h+='<div class="day-moves">'+mv.map(b=>bkCard(b,'day')).join('')+'</div>'}
       h+='<ol class="stops" data-day="'+d.id+'"'+(part?' data-part="'+part+'"':'')+'>';
       const trH=tr&&tr.kind==='h',trX=tr&&tr.kind==='x',nextNew=i<S.days.length-1&&S.days[i+1].city!==d.city;
@@ -5605,7 +5607,7 @@ function pgSettings(){
   h+=guideCard();
   cut('guide');
   h+=installCard();
-  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202612312135"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
+  h+='<section class="card set about"><div class="card-h"><h2>About</h2></div><p class="muted">S&K Adventures, version 1.0'+((()=>{const sc=document.querySelector('script[src*="config.js?v=202701012016"]');return sc?' (build '+sc.getAttribute('src').split('v=')[1]+')':''})())+'. Maps use Leaflet with OpenStreetMap and CARTO data, and street routes come from the FOSSGIS routing service. Travel times are estimates.</p></section>';
   cut('about');
   h=H+'<div class="setpane'+(ui.setTabAnim?' pane-in':'')+'" role="tabpanel" data-pane="'+tab+'">'+pane[tab]+'</div>';ui.setTabAnim=false;
   return h;
